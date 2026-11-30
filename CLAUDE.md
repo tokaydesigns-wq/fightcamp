@@ -49,6 +49,9 @@ pull request a night. It never merges. The owner adds ideas under Inbox and merg
 
 - Routes: `#/home`, `#/train`, `#/food`, `#/camp`, `#/learn`, `#/p/ID` (a program), `#/timer`, `#/video`, `#/about` (privacy summary, health note, credits; linked at the bottom of Home).
 - `store/` holds the app-store icons, Play banner, screenshots and listing text (`LISTING.md`); `store/README.md` says how to re-make the screenshots with sample data. Not part of the app or the offline cache.
+- `testers.html` is the page for beta testers (a week of things to try, and a feedback form). There's no server, so the
+  form turns the answers into a message the tester sends with the phone's Share menu (or copies). Not in the offline cache
+  and not linked from the app; the owner shares its link.
 - `terms.html` is the terms of use with the health and safety notice (linked from About and the privacy policy).
 - `privacy.html` is the public privacy policy (the stores link to it). **Update it, with a new date, before shipping anything that changes what data the app handles or sends** (purchases, accounts, syncing, analytics, new outside services).
 - Animations exist for jab, cross, hook, uppercut, body shot, slip, roundhouse, switch kick, low kick, teep,

@@ -2,7 +2,7 @@
 
 // The app's version, shown on the Home screen. Keep it equal to the number in CACHE in sw.js
 // (bump both on every release).
-const APP_VERSION = 40;
+const APP_VERSION = 41;
 
 
 const KEY = 'fightcamp.v1';
@@ -58,6 +58,7 @@ function loadState() {
       .map(p => ({ ...p, done: p.done || {} })),   // {id, techId, fighter, wiki, started, done:{}}
     timer: Object.assign({ rounds: 3, work: 180, rest: 60 }, s.timer), // seconds
     southpaw: !!s.southpaw,       // technique animations shown mirrored, for left-handers
+    installTipHidden: !!s.installTipHidden,   // the "add to your home screen" tip on Home was closed
   };
 }
 let state = loadState();

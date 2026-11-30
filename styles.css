@@ -50,6 +50,9 @@ li { margin: 4px 0; }
 a.card:active { transform: scale(.99); }
 .cta { display: flex; flex-direction: column; gap: 2px; background: var(--soft); border-color: transparent; }
 .cta b { color: var(--accent); font-size: 17px; }
+.install-steps { margin: 10px 0 12px; padding-left: 22px; line-height: 1.5; }
+.install-steps li { margin: 4px 0; }
+.share-ico { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .note { background: var(--soft); border-color: transparent; }
 .note.warn { background: var(--warn-soft); }
 .note.good { color: var(--good); font-weight: 600; }

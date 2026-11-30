@@ -23,7 +23,8 @@ function homeScreen() {
   const wk = weekTotals(1)[0], day = dayFood(ymd()), p = state.programs.find(p => techById(p.techId));
   const c = state.camp && campStatus(state.camp);
   return `${banner('home', 'Ringcraft', greeting(), `<p class="app-ver">Version ${APP_VERSION}</p>`, niceDate(ymd()))}
-  ${c ? `<a class="card camp-mini" href="#/camp"><div class="count"><b>${Math.max(c.daysOut, 0)}</b><span>${c.daysOut === 1 ? 'day' : 'days'}</span></div>
+  ${installTip()}
+  ${c ?`<a class="card camp-mini" href="#/camp"><div class="count"><b>${Math.max(c.daysOut, 0)}</b><span>${c.daysOut === 1 ? 'day' : 'days'}</span></div>
       <div><p class="eyebrow">${c.daysOut >= 0 ? 'To fight night' : 'Fight done'}</p><h2>${esc(c.phase.name)}</h2><p class="muted small">${esc(c.phase.goal)}</p></div></a>`
     : `<a class="card cta" href="#/camp"><span>Got a fight coming up?</span><b>Set your fight date ›</b></a>`}
   <a class="card" href="#/train"><h2>Training this week</h2>
@@ -36,11 +37,39 @@ function homeScreen() {
   <p class="foot-links"><a href="#/about">About, privacy, terms and credits</a></p>`;
 }
 
+/* ---------- Installing on an iPhone ---------- */
+
+// iPhones never offer to install a web app by themselves: it's done from the Share menu, which
+// most people don't know. So on an iPhone or iPad that's still using the app in the browser, Home
+// shows the steps until they're closed. (iPads say they're a Mac, but have a touch screen.)
+const onIOS = () => /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installed = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const SHARE_ICON = '<svg class="share-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg>';
+
+function installSteps() {
+  return `<ol class="install-steps">
+    <li>Tap the <b>Share</b> button ${SHARE_ICON} at the bottom of Safari (at the top on an iPad, or next to the address bar in Chrome).</li>
+    <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+    <li>Tap <b>Add</b>.</li></ol>`;
+}
+
+function installTip() {
+  if (!onIOS() || installed() || state.installTipHidden) return '';
+  return `<section class="card install-tip"><h2>Put Ringcraft on your home screen</h2>
+    <p class="muted small">Then it opens like an app, full screen, and works without internet.</p>
+    ${installSteps()}
+    <button class="btn wide" data-act="install-hide">Got it</button></section>`;
+}
+
 /* ---------- About: privacy, health note and credits ---------- */
 
 function aboutScreen() {
   return `<header class="page-head"><a class="back" href="#/home">‹ Home</a><h1>About Ringcraft</h1>
     <p class="muted">Version ${APP_VERSION}</p></header>
+  <section class="card"><h2>Add it to your home screen</h2>
+    <p>Then Ringcraft opens like an app, full screen, and works without internet.</p>
+    <p><b>iPhone or iPad:</b></p>${installSteps()}
+    <p><b>Android:</b> in Chrome, tap the menu <b>⋮</b> at the top right, then <b>Add to Home screen</b> or <b>Install app</b>.</p></section>
   <section class="card"><h2>Your privacy</h2>
     <p>Everything you log stays on this phone. Ringcraft has no accounts, no ads and no tracking. Video check looks at your videos on the phone and never uploads them.</p>
     <a class="btn wide" href="privacy.html">Read the privacy policy</a></section>
@@ -274,6 +303,7 @@ document.addEventListener('click', e => {
     }
     case 'food-day': foodDay = addDays(foodDay, +el.dataset.d); if (foodDay > ymd()) foodDay = ymd(); render(); break;
     case 'backup-save': backupSave(); break;
+    case 'install-hide': state.installTipHidden = true; save(); render(); toast('You can find these steps under About'); break;
     case 'camp-clear': if (confirm('Remove this fight?')) { state.camp = null; save(); render(); } break;
   }
 });

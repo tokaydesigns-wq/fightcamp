@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Test Ringcraft</title>
+  <meta name="description" content="What to try in Ringcraft this week, and a short feedback form.">
+  <meta name="theme-color" content="#d62839">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .doc { max-width: 680px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+    .doc h1 { font-size: 28px; margin: 4px 0 6px; text-wrap: balance; }
+    .doc h2 { margin: 0 0 6px; }
+    .doc p, .doc li { line-height: 1.55; }
+    .doc a { color: var(--accent); overflow-wrap: anywhere; }
+    .steps { padding-left: 22px; margin: 8px 0 0; }
+    .steps li { margin: 4px 0; }
+    .day { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
+    .day:first-of-type { border-top: 0; }
+    .day label { margin: 0; font-weight: 400; display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+    .day b { display: block; }
+    .day span { color: var(--muted); font-size: 14px; }
+    .progress { font-size: 14px; color: var(--muted); margin: 6px 0 0; }
+    fieldset { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+    legend { font-size: 14px; font-weight: 600; padding: 0; }
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .opts label { margin: 0; font-weight: 400; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line);
+      background: var(--bg); border-radius: 99px; padding: 6px 12px 6px 8px; cursor: pointer; font-size: 15px; }
+    .opts input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--accent); flex: none; }
+    .opts label:has(input:checked) { border-color: var(--accent); background: var(--soft); }
+    textarea { min-height: 84px; resize: vertical; }
+    .hint { font-size: 13px; color: var(--muted); font-weight: 400; display: block; }
+    #out { margin-top: 14px; }
+    #outText { min-height: 200px; font-size: 14px; }
+    .ok { color: var(--good); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <main class="doc">
+    <p class="eyebrow">Ringcraft</p>
+    <h1>Thanks for testing Ringcraft</h1>
+    <p>Ringcraft is a free training app for Muay Thai, boxing, kickboxing, MMA and BJJ. For about a week, use it the way you normally train and tell us what works and what doesn't. It takes about 5 minutes a day.</p>
+    <p class="muted small">Everything you log stays on your phone. Nobody else sees it, us included. The only thing we see is what you choose to send in the form at the bottom.</p>
+
+    <section class="card">
+      <h2>1. Put it on your phone</h2>
+      <p>Open <a href="./">tokaydesigns-wq.github.io/fightcamp</a> on your phone, then add it to your home screen so it opens like an app:</p>
+      <p><b>iPhone:</b> in Safari, tap the <b>Share</b> button, scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p>
+      <p><b>Android:</b> in Chrome, tap the menu <b>⋮</b> at the top right, then <b>Add to Home screen</b> or <b>Install app</b>.</p>
+    </section>
+
+    <section class="card">
+      <h2>2. Things to try this week</h2>
+      <p class="muted small">Tick them off as you go (the ticks are only saved on this phone). Any order is fine.</p>
+      <div id="days">
+        <div class="day"><label><input type="checkbox" id="d1"><div><b>Log your training</b><span>Add a session after training: type, minutes, rounds, how hard it was. Do it every day you train.</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d2"><div><b>Log food and weight</b><span>Set your calorie and protein targets on the Food tab, log a day of meals, and weigh in a couple of times.</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d3"><div><b>Learn a move in 3D</b><span>On Learn, look up a technique or a famous fighter. Turn the 3D fighter, try slow motion, and flip to "Common mistake".</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d4"><div><b>Start a 4-week program</b><span>Start a program from a technique and tick off a drill or two after training.</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d5"><div><b>Use the round timer</b><span>Run the timer (Train tab) through a few rounds of bag or pad work.</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d6"><div><b>Set up a fight camp</b><span>On Camp, enter a fight date (a pretend one is fine) and a weight limit. Read the countdown and tips.</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d7"><div><b>Try Video check</b><span>Film 20 to 30 seconds of your pad or bag work from the side, then run Video check on the Train tab. Were its notes right?</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d8"><div><b>Try it with no signal</b><span>Turn on airplane mode and open the app. It should still work.</span></div></label></div>
+        <div class="day"><label><input type="checkbox" id="d9"><div><b>Save a backup</b><span>On Home, open "Backup and restore" and save a backup file.</span></div></label></div>
+      </div>
+      <p class="progress" id="progress"></p>
+    </section>
+
+    <section class="card">
+      <h2>3. Tell us what you think</h2>
+      <p class="muted small">At the end of the week (or any time something breaks). Skip any question you like. When you tap the button, your phone lets you send the answers by text, WhatsApp or email to the person who asked you to test.</p>
+      <form id="fb" novalidate>
+        <label for="name">Your name <span class="hint">So we know who to thank. Leave it blank to stay anonymous.</span></label>
+        <input id="name" name="name" autocomplete="off">
+
+        <label for="phone">Your phone <span class="hint">Filled in for you; change it if it's wrong.</span></label>
+        <input id="phone" name="phone" autocomplete="off">
+
+        <fieldset><legend>Which parts did you use?</legend>
+          <div class="opts" id="used">
+            <label><input type="checkbox" name="used" value="Training log">Training log</label>
+            <label><input type="checkbox" name="used" value="Food">Food</label>
+            <label><input type="checkbox" name="used" value="Weight">Weight</label>
+            <label><input type="checkbox" name="used" value="3D moves">3D moves</label>
+            <label><input type="checkbox" name="used" value="Programs">Programs</label>
+            <label><input type="checkbox" name="used" value="Round timer">Round timer</label>
+            <label><input type="checkbox" name="used" value="Fight camp">Fight camp</label>
+            <label><input type="checkbox" name="used" value="Video check">Video check</label>
+          </div></fieldset>
+
+        <fieldset><legend>How easy was it to get started?</legend>
+          <div class="opts">
+            <label><input type="radio" name="easy" value="Very easy">Very easy</label>
+            <label><input type="radio" name="easy" value="Easy">Easy</label>
+            <label><input type="radio" name="easy" value="OK">OK</label>
+            <label><input type="radio" name="easy" value="Hard">Hard</label>
+          </div></fieldset>
+
+        <label for="broken">Did anything break, look wrong or confuse you? <span class="hint">What you did, which screen, and what happened.</span></label>
+        <textarea id="broken" name="broken"></textarea>
+
+        <label for="liked">What did you like most?</label>
+        <textarea id="liked" name="liked"></textarea>
+
+        <label for="missing">What's missing? What would make you use it every day?</label>
+        <textarea id="missing" name="missing"></textarea>
+
+        <fieldset><legend>Video check: were its notes about your technique right?</legend>
+          <div class="opts">
+            <label><input type="radio" name="video" value="Right">Right</label>
+            <label><input type="radio" name="video" value="Mostly right">Mostly right</label>
+            <label><input type="radio" name="video" value="Mostly wrong">Mostly wrong</label>
+            <label><input type="radio" name="video" value="Didn't try it">Didn't try it</label>
+          </div></fieldset>
+        <label for="videoWhy">Anything it got wrong or missed?</label>
+        <textarea id="videoWhy" name="videoWhy"></textarea>
+
+        <fieldset><legend>Will you keep using Ringcraft?</legend>
+          <div class="opts">
+            <label><input type="radio" name="keep" value="Yes">Yes</label>
+            <label><input type="radio" name="keep" value="Maybe">Maybe</label>
+            <label><input type="radio" name="keep" value="No">No</label>
+          </div></fieldset>
+
+        <fieldset><legend>If some extra features cost money, would you pay?</legend>
+          <div class="opts">
+            <label><input type="radio" name="pay" value="No, only if free">No, only if free</label>
+            <label><input type="radio" name="pay" value="Maybe a one-off payment">Maybe a one-off payment</label>
+            <label><input type="radio" name="pay" value="Yes, a few dollars a month">Yes, a few dollars a month</label>
+          </div></fieldset>
+        <label for="payWhat">Which features would be worth paying for?</label>
+        <textarea id="payWhat" name="payWhat"></textarea>
+
+        <button class="btn primary wide" type="submit" id="send">Send my feedback</button>
+      </form>
+      <div id="out" hidden>
+        <p id="outMsg"></p>
+        <label for="outText">Your answers</label>
+        <textarea id="outText" readonly></textarea>
+        <button class="btn wide" type="button" id="copy">Copy the answers</button>
+      </div>
+    </section>
+
+    <a class="btn" href="./">Open Ringcraft</a>
+  </main>
+  <script>
+  (() => {
+    const KEY = 'ringcraft.tester';   // ticks and an unsent draft, on this phone only
+    const $ = s => document.querySelector(s);
+    const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
+    const keep = d => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* private mode */ } };
+    let saved = load();
+
+    // A guess at the phone and browser, which helps when something only breaks on some phones
+    const ua = navigator.userAgent;
+    const os = /iPhone/.test(ua) ? 'iPhone' : /iPad|Macintosh/.test(ua) && navigator.maxTouchPoints > 1 ? 'iPad'
+      : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows computer' : /Mac/.test(ua) ? 'Mac' : 'Other';
+    const ver = (ua.match(/OS (\d+)[_\d]* like Mac/) || ua.match(/Android (\d+)/) || [])[1];
+    const browser = /CriOS|Chrome/.test(ua) && !/Edg/.test(ua) ? 'Chrome' : /FxiOS|Firefox/.test(ua) ? 'Firefox' : /Edg/.test(ua) ? 'Edge' : /Safari/.test(ua) ? 'Safari' : '';
+    const guess = [os + (ver ? ' ' + ver : ''), browser].filter(Boolean).join(', ');
+
+    // Checklist
+    const boxes = [...document.querySelectorAll('#days input')];
+    const progress = () => { const n = boxes.filter(b => b.checked).length; $('#progress').textContent = `${n} of ${boxes.length} done`; };
+    boxes.forEach(b => { b.checked = !!(saved.ticks || {})[b.id]; b.addEventListener('change', () => { saved.ticks = Object.assign(saved.ticks || {}, { [b.id]: b.checked }); keep(saved); progress(); }); });
+    progress();
+
+    // Form: put back an unsent draft, and save as they type
+    const form = $('#fb');
+    const draft = saved.draft || {};
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = [].concat(draft[el.name] || []).includes(el.value);
+      else if (draft[el.name] != null) el.value = draft[el.name];
+    }
+    if (!$('#phone').value) $('#phone').value = guess;
+    const read = () => {
+      const d = {};
+      for (const el of form.elements) {
+        if (!el.name) continue;
+        if (el.type === 'checkbox') { if (el.checked) (d[el.name] = d[el.name] || []).push(el.value); }
+        else if (el.type === 'radio') { if (el.checked) d[el.name] = el.value; }
+        else d[el.name] = el.value.trim();
+      }
+      return d;
+    };
+    form.addEventListener('input', () => { saved.draft = read(); keep(saved); });
+
+    const text = d => {
+      const done = boxes.filter(b => b.checked).map(b => b.closest('.day').querySelector('b').textContent);
+      // (short answers on the same line as the question, longer ones underneath)
+      const line = (q, a) => { if (!a || !a.length) return ''; const s = [].concat(a).join(', '); return s.length < 40 && !s.includes('\n') ? `${q} ${s}` : `${q}\n${s}\n`; };
+      return ['RINGCRAFT TESTER FEEDBACK', '',
+        line('Name:', d.name || 'Anonymous'), line('Phone:', d.phone),
+        line('Tried:', done.length ? done : ['(nothing ticked)']),
+        line('Used:', d.used), line('Getting started:', d.easy),
+        line('Broken or confusing:', d.broken), line('Liked most:', d.liked), line('Missing:', d.missing),
+        line('Video check notes:', d.video), line('Video check got wrong or missed:', d.videoWhy),
+        line('Keep using it:', d.keep), line('Would pay:', d.pay), line('Worth paying for:', d.payWhat)
+      ].filter(Boolean).join('\n').trim();
+    };
+
+    const show = (msg, body) => { $('#out').hidden = false; $('#outMsg').innerHTML = msg; $('#outText').value = body; };
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const body = text(read());
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: 'Ringcraft feedback', text: body });
+          show('<span class="ok">Thanks!</span> If it didn\'t send, copy the answers below and paste them into a message.', body);
+          return;
+        } catch (err) { if (err && err.name === 'AbortError') return; }   // they closed the share menu
+      }
+      show('Copy your answers and paste them into a text, WhatsApp or email to the person who asked you to test.', body);
+    });
+    $('#copy').addEventListener('click', async () => {
+      const t = $('#outText');
+      try { await navigator.clipboard.writeText(t.value); $('#copy').textContent = 'Copied'; }
+      catch (e) { t.focus(); t.select(); $('#copy').textContent = 'Selected: now copy it'; }
+      setTimeout(() => { $('#copy').textContent = 'Copy the answers'; }, 2500);
+    });
+  })();
+  </script>
+</body>
+</html>

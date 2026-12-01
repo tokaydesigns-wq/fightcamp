@@ -330,3 +330,22 @@ button.back { border: 0; background: none; color: var(--accent); font: inherit; 
 .spin { width: 34px; height: 34px; margin: 6px auto 10px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .banner .btn + .btn { margin-left: 6px; }
+
+/* ---------- Sparring notes and fight record ---------- */
+.spar-notes { margin-top: 4px; }
+.spar-last { border-radius: 12px; padding: 10px 12px; margin: 4px 0 8px; }
+.spar-last p { margin: 2px 0; }
+.spar-line { margin: 2px 0; }
+.record { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+.record b { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.fight-due { border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.fight-due p { margin: 0; font-weight: 600; }
+.fight-form { margin: 0 0 6px; }
+.fights .list { margin-top: 8px; }
+.row-btns { display: flex; flex: none; }
+.row-btns .x { font-size: 20px; }
+.res { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  padding: 2px 7px; border-radius: 99px; margin-right: 6px; vertical-align: 2px; border: 1px solid currentColor; }
+.res-win { color: var(--good); }
+.res-loss { color: var(--accent); }
+.res-draw { color: var(--muted); }

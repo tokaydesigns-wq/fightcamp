@@ -35,6 +35,8 @@ const SESSION_TYPES = [
   { id: 'cardio', label: 'Running / Cardio' },
   { id: 'other', label: 'Other' },
 ];
+const FIGHT_RESULTS = { win: 'Win', loss: 'Loss', draw: 'Draw' };
+const FIGHT_METHODS = { ko: 'KO / TKO', decision: 'Decision', sub: 'Submission', other: 'Other' };
 const typeLabel = id => (SESSION_TYPES.find(t => t.id === id) || SESSION_TYPES.at(-1)).label;
 
 /* ---------- Saved state ---------- */
@@ -56,6 +58,9 @@ function loadState() {
     camp: s.camp && /^\d{4}-\d\d-\d\d$/.test(s.camp.date) ? s.camp : null,   // {date, opponent, cls, limitKg, start}
     programs: (Array.isArray(s.programs) ? s.programs : []).filter(p => p && typeof p.techId === 'string')
       .map(p => ({ ...p, done: p.done || {} })),   // {id, techId, fighter, wiki, started, done:{}}
+    // Past fights: {id, date, opponent, result: win/loss/draw, method: ko/decision/sub/other, notes}
+    fights: dated(s.fights).filter(x => ['win', 'loss', 'draw'].includes(x.result))
+      .map(x => ({ ...x, id: String(x.id || uid()), opponent: String(x.opponent ?? ''), method: FIGHT_METHODS[x.method] ? x.method : 'other', notes: String(x.notes ?? '') })),
     timer: Object.assign({ rounds: 3, work: 180, rest: 60 }, s.timer), // seconds
     southpaw: !!s.southpaw,       // technique animations shown mirrored, for left-handers
     installTipHidden: !!s.installTipHidden,   // the "add to your home screen" tip on Home was closed

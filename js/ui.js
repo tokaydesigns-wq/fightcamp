@@ -159,6 +159,7 @@ function trainScreen() {
     <label>How hard was it? <b id="rpeOut">6</b>/10<input type="range" name="rpe" min="1" max="10" value="6"></label>
     <div class="scale muted small"><span>Easy</span><span>All-out</span></div>
     <label>Notes<textarea name="notes" rows="2" placeholder="What did you work on?"></textarea></label>
+    ${sparNotes()}
     <button class="btn primary wide">Save session</button></form>
   <section class="card"><h2>Last 8 weeks</h2>
     ${barChart(weeks.map(w => w.mins), weeks.map(w => shortDate(w.start)), 'Minutes trained each week')}
@@ -171,8 +172,27 @@ function trainScreen() {
 function sessionRow(s) {
   return `<li class="row"><div><b>${esc(typeLabel(s.type))}</b> <span class="muted small">${esc(niceDate(s.date))}</span>
     <p class="small">${esc(s.mins)} min${s.rounds ? ` · ${esc(s.rounds)} rounds` : ''} · effort ${esc(s.rpe)}/10</p>
-    ${s.notes ? `<p class="small muted">${esc(s.notes)}</p>` : ''}</div>
+    ${s.notes ? `<p class="small muted">${esc(s.notes)}</p>` : ''}
+    ${s.worked ? `<p class="small spar-line"><b>Worked:</b> ${esc(s.worked)}</p>` : ''}
+    ${s.fix ? `<p class="small spar-line"><b>To fix:</b> ${esc(s.fix)}</p>` : ''}</div>
     <button class="x" data-act="session-del" data-id="${esc(s.id)}" aria-label="Delete session">×</button></li>`;
+}
+
+// Sparring notes: two extra boxes in the log form, shown only when the type is Sparring, with the
+// notes from the last sparring session above them as a reminder
+function lastSparNotes() {
+  return [...state.sessions].filter(s => s.type === 'sparring' && (s.worked || s.fix))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))[0];
+}
+
+function sparNotes() {
+  const last = lastSparNotes();
+  return `<div class="spar-notes" hidden>
+    ${last ? `<div class="note spar-last"><p class="eyebrow">Last sparring · ${esc(niceDate(last.date))}</p>
+      ${last.fix ? `<p class="small">Last time you wanted to fix: <b>${esc(last.fix)}</b></p>` : ''}
+      ${last.worked ? `<p class="small">What worked: ${esc(last.worked)}</p>` : ''}</div>` : ''}
+    <label>What worked <span class="muted">(optional)</span><textarea name="worked" rows="2" placeholder="e.g. Jab to the body landed clean"></textarea></label>
+    <label>What to fix <span class="muted">(optional)</span><textarea name="fix" rows="2" placeholder="e.g. Kept my hands low after kicking"></textarea></label></div>`;
 }
 
 /* ---------- Food ---------- */
@@ -230,7 +250,7 @@ function campScreen() {
   const c = state.camp;
   if (!c) return `${banner('camp', 'Fight camp', 'Your road to fight night, week by week.')}
     <section class="card"><h2>Got a fight booked?</h2><p>Add the date and you'll get a countdown and tips for each stage of camp, from the first hard weeks to the weigh-in.</p></section>
-    ${campForm({})}${phaseList(null)}`;
+    ${campForm({})}${fightRecord()}${phaseList(null)}`;
   const s = campStatus(c), pace = cutPace(c), ph = s.phase;
   return `${banner('camp', 'Fight camp', c.opponent ? 'vs ' + c.opponent : 'Your road to fight night.')}
   <section class="card countdown poster"><div class="count big"><b>${Math.max(s.daysOut, 0)}</b><span>${s.daysOut === 1 ? 'day to go' : s.daysOut < 0 ? 'fight done' : 'days to go'}</span></div>
@@ -239,6 +259,7 @@ function campScreen() {
   ${pace ? weightPace(pace) : c.limitKg && s.daysOut > 0 ? '<p class="card note">Log your weight on the Food tab to see how you\'re tracking against the limit.</p>' : ''}
   <section class="card phase now"><p class="eyebrow">Right now · ${esc(ph.when)}</p><h2>${esc(ph.name)}</h2><p>${esc(ph.goal)}</p>${phaseBody(ph)}</section>
   ${phaseList(ph)}
+  ${fightRecord()}
   <details class="card"><summary>Change fight details</summary>${campForm(c, true)}
     <button class="btn ghost wide danger" data-act="camp-clear">Remove this fight</button></details>`;
 }
@@ -283,6 +304,45 @@ function campForm(c, inline) {
     <button class="btn primary wide">${inline ? 'Save changes' : 'Start my camp'}</button></form>`;
 }
 
+/* ---------- Fight record ---------- */
+
+// The fight being added or edited (null when the form is closed)
+let fightDraft = null;
+
+function fightRecord() {
+  const list = [...state.fights].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  const n = r => state.fights.filter(f => f.result === r).length;
+  // Once the camp's fight day comes, offer to add the result (unless a fight on that day is already in)
+  const c = state.camp, due = c && campStatus(c).daysOut <= 0 && !state.fights.some(f => f.date === c.date) && !fightDraft;
+  return `<section class="card fights" id="fights"><h2>Fight record</h2>
+    ${list.length ? `<div class="record"><b>${n('win')}-${n('loss')}-${n('draw')}</b><span class="muted small">wins · losses · draws</span></div>` : ''}
+    ${due ? `<div class="note fight-due"><p>How did the fight${c.opponent ? ' vs ' + esc(c.opponent) : ''} go?</p>
+      <button class="btn primary" data-act="fight-from-camp">Add the result</button></div>` : ''}
+    ${fightDraft ? fightForm(fightDraft) : `<button class="btn wide" data-act="fight-add">+ Add a fight</button>`}
+    ${list.length ? `<ul class="list">${list.map(fightRow).join('')}</ul>` : fightDraft ? '' : '<p class="muted small">No fights logged yet. Add past fights to keep your record in one place.</p>'}</section>`;
+}
+
+function fightRow(f) {
+  return `<li class="row"><div><span class="res res-${esc(f.result)}">${esc(FIGHT_RESULTS[f.result])}</span>
+    <b>${f.opponent ? 'vs ' + esc(f.opponent) : 'Fight'}</b>
+    <p class="small muted">${esc(niceDate(f.date))} · ${esc(FIGHT_METHODS[f.method])}</p>
+    ${f.notes ? `<p class="small">${esc(f.notes)}</p>` : ''}</div>
+    <div class="row-btns"><button class="x" data-act="fight-edit" data-id="${esc(f.id)}" aria-label="Edit fight">✎</button>
+    <button class="x" data-act="fight-del" data-id="${esc(f.id)}" aria-label="Delete fight">×</button></div></li>`;
+}
+
+function fightForm(d) {
+  const opt = (obj, cur) => Object.entries(obj).map(([v, l]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  return `<form data-form="fight" class="fight-form"><input type="hidden" name="id" value="${esc(d.id || '')}">
+    <div class="grid2"><label>Date<input type="date" name="date" value="${esc(d.date || ymd())}" max="${ymd()}" required></label>
+    <label>Opponent <span class="muted">(optional)</span><input name="opponent" value="${esc(d.opponent || '')}" autocomplete="off"></label>
+    <label>Result<select name="result">${opt(FIGHT_RESULTS, d.result || 'win')}</select></label>
+    <label>How it ended<select name="method">${opt(FIGHT_METHODS, d.method || 'decision')}</select></label></div>
+    <label>Notes <span class="muted">(optional)</span><textarea name="notes" rows="2" placeholder="e.g. Round 2, body kick then cross">${esc(d.notes || '')}</textarea></label>
+    <div class="grid2"><button type="button" class="btn" data-act="fight-cancel">Cancel</button>
+    <button class="btn primary">${d.id ? 'Save changes' : 'Add fight'}</button></div></form>`;
+}
+
 /* ---------- Clicks ---------- */
 
 document.addEventListener('click', e => {
@@ -305,11 +365,22 @@ document.addEventListener('click', e => {
     case 'backup-save': backupSave(); break;
     case 'install-hide': state.installTipHidden = true; save(); render(); toast('You can find these steps under About'); break;
     case 'camp-clear': if (confirm('Remove this fight?')) { state.camp = null; save(); render(); } break;
+    case 'fight-add': fightDraft = {}; render(); break;
+    case 'fight-from-camp': fightDraft = { date: state.camp.date, opponent: state.camp.opponent || '' }; render(); break;
+    case 'fight-edit': fightDraft = { ...state.fights.find(f => f.id === el.dataset.id) }; render(); break;
+    case 'fight-cancel': fightDraft = null; render(); break;
+    case 'fight-del':
+      if (confirm('Delete this fight from your record?')) { state.fights = state.fights.filter(f => f.id !== el.dataset.id); save(); render(); }
+      break;
   }
 });
 
 document.addEventListener('change', e => {
   if (e.target.matches('[data-restore]') && e.target.files[0]) { backupLoad(e.target.files[0]); e.target.value = ''; }
+  if (e.target.matches('[data-form="session"] [name="type"]')) {
+    const box = e.target.form.querySelector('.spar-notes');
+    if (box) box.hidden = e.target.value !== 'sparring';
+  }
 });
 
 document.addEventListener('input', e => {
@@ -326,7 +397,8 @@ document.addEventListener('submit', e => {
   const num = v => v === '' || v == null ? 0 : +v;
   switch (form.dataset.form) {
     case 'session':
-      state.sessions.push({ id: uid(), date: f.date, type: f.type, mins: num(f.mins), rounds: num(f.rounds), rpe: num(f.rpe), notes: f.notes.trim() });
+      state.sessions.push({ id: uid(), date: f.date, type: f.type, mins: num(f.mins), rounds: num(f.rounds), rpe: num(f.rpe), notes: f.notes.trim(),
+        ...(f.type === 'sparring' && (f.worked.trim() || f.fix.trim()) ? { worked: f.worked.trim(), fix: f.fix.trim() } : {}) });
       toast('Session saved. Nice work!');
       break;
     case 'meal':
@@ -349,6 +421,13 @@ document.addEventListener('submit', e => {
       state.camp = { date: f.date, opponent: f.opponent.trim(), cls: f.cls.trim(), limitKg: f.limit ? Math.round(toKg(+f.limit) * 100) / 100 : null, start: (state.camp && state.camp.start) || ymd() };
       toast('Camp is on. Let\'s go!');
       break;
+    case 'fight': {
+      const fight = { id: f.id || uid(), date: f.date, opponent: f.opponent.trim(), result: f.result, method: f.method, notes: f.notes.trim() };
+      state.fights = state.fights.filter(x => x.id !== fight.id).concat(fight);
+      fightDraft = null;
+      toast(f.id ? 'Fight updated' : 'Fight added to your record');
+      break;
+    }
     case 'learn': runLearn(f.q); return;
     case 'timer': timerSetup(+f.rounds, +f.work, +f.rest); toast('Timer set'); break;
   }

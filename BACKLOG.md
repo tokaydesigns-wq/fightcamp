@@ -1,4 +1,4 @@
-# FightCamp to-do list
+# Ringcraft to-do list
 
 Add ideas anywhere in **Inbox**: a sentence is enough. The nightly agent picks the top unchecked
 item from **Up next** (or a bug it found), does it on a branch, opens a pull request and moves the
@@ -18,7 +18,7 @@ Tags: `[bug]` something broken · `[feature]` new section or ability · `[polish
 
 ## In review
 
-- (nothing waiting)
+- [x] `[feature]` Weekly goal, sparring notes, fight record, conditioning timers (Tabata, skipping, bag sprints), personal bests and milestone badges, all picked by the owner on Dec 1, 2026 (v42, one pull request)
 
 ## Needs the owner
 
@@ -30,7 +30,7 @@ Tags: `[bug]` something broken · `[feature]` new section or ability · `[polish
 
 ## Known limits (not bugs)
 
-- All data lives on the phone until backup and restore exists.
+- All data lives on the phone. Backup and restore (bottom of Home) saves it to a file you can keep or move to a new phone.
 - The animations are a posed mannequin, not motion capture, and don't replace a coach.
 - iPhones don't let websites vibrate, so the round timer is sound only there.
 - Video check measures positions from one camera. It counts punches best filmed from the side or at an angle; punches thrown straight at the camera, hooks and timing are hard for it to judge.

@@ -78,7 +78,9 @@ pull request a night. It never merges. The owner adds ideas under Inbox and merg
   about 2.5 cm; no foot or toe below about -0.02; no glove passing through a thigh.
 - Clicks use `data-act`, forms use `data-form`.
 - Saved data: one object in `localStorage['fightcamp.v1']`. New fields need a default in `loadState()`.
-  Weights are stored in kg and converted for display.
+  Weights are stored in kg and converted for display. Since v42 it also holds `weekGoal` (sessions a week,
+  0 = off), `fights` (the fight record on Camp) and, on sparring sessions, `worked`/`fix` notes. Personal
+  bests and milestone badges are worked out from the log and aren't saved. Conditioning presets live in timer.js.
 - Program ticks are keyed `week-item` against `buildPlan()`, so reordering a technique's drills
   shifts existing ticks. Add drills at the end where possible.
 

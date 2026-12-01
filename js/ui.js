@@ -28,9 +28,11 @@ function homeScreen() {
       <div><p class="eyebrow">${c.daysOut >= 0 ? 'To fight night' : 'Fight done'}</p><h2>${esc(c.phase.name)}</h2><p class="muted small">${esc(c.phase.goal)}</p></div></a>`
     : `<a class="card cta" href="#/camp"><span>Got a fight coming up?</span><b>Set your fight date ›</b></a>`}
   <a class="card" href="#/train"><h2>Training this week</h2>
+    ${state.weekGoal ? goalLine(wk.count, state.weekGoal) : ''}
     <div class="stats">${stat(wk.count, wk.count === 1 ? 'session' : 'sessions', 'glove')}${stat(wk.mins, 'minutes', 'clock')}${stat(streak(), 'day streak', 'flame')}</div></a>
   <a class="card" href="#/food"><h2>Food today</h2>
     ${meter('Calories', day.kcal, state.targets.kcal)}${meter('Protein', day.protein, state.targets.protein, 'g')}</a>
+  ${milestoneMini()}
   ${p ? programMini(p) : `<a class="card cta" href="#/learn"><span>Want to move like a pro?</span><b>Learn from a famous fighter ›</b></a>`}
   <div class="quick"><a class="btn primary" href="#/train">+ Log training</a><a class="btn" href="#/food">+ Log food</a></div>
   ${backupCard()}
@@ -135,6 +137,56 @@ function backupLoad(file) {
   r.readAsText(file);
 }
 
+/* ---------- Weekly goal, bests, milestones ---------- */
+
+function goalLine(count, goal) {
+  const hit = count >= goal;
+  return `<div class="wk-goal">${goalRing(count, goal)}<div><b>${hit ? 'Goal hit' : `${count} of ${goal} this week`}</b>
+    <p class="muted small">${hit ? `${count} of ${goal} sessions. Nice work.` : `${goal - count} more ${goal - count === 1 ? 'session' : 'sessions'} to reach your weekly goal`}</p></div></div>`;
+}
+
+// Home: the newest badge earned and how far it is to the next one (nothing until the first session)
+function milestoneMini() {
+  if (!state.sessions.length) return '';
+  const { newest, next, have } = milestones();
+  const toNext = next ? `<div class="bar"><i style="width:${Math.min(100, Math.round(have / next.n * 100))}%"></i></div>
+    <p class="muted small">${next.kind === 'sessions' ? `${have} of ${next.n} sessions` : `${have} of ${next.n} days in a row`} for ${newest ? 'the next badge' : 'this badge'}</p>` :'<p class="muted small">You\'ve earned every badge. Legend.</p>';
+  return `<a class="card milestone" href="#/train">${badge(newest || next, !!newest)}
+    <div><p class="eyebrow">${newest ? 'Latest badge' : 'Your first badge'}</p><h2>${esc((newest || next).label)}</h2>
+    ${newest ? `<p class="muted small">Earned ${esc(niceDate(newest.date))}</p>` : ''}${toNext}</div></a>`;
+}
+
+function bestsCard() {
+  const b = personalBests();
+  if (!b) return '';
+  const row = (ic, big, label, when) => `<li>${icon(ic)}<div><b>${big}</b><span class="muted small">${label}</span></div><span class="muted small">${esc(when)}</span></li>`;
+  const week = w => `week of ${shortDate(w.start)}`;
+  return `<section class="card"><h2>Your bests</h2><ul class="bests">
+    ${row('clock', `${+b.longest.mins || 0} min`, 'Longest session', shortDate(b.longest.date))}
+    ${+b.rounds.rounds ? row('glove', `${+b.rounds.rounds} rounds`, 'Most rounds in a session', shortDate(b.rounds.date)) : ''}
+    ${row('chart', `${b.weekCount.count} ${b.weekCount.count === 1 ? 'session' : 'sessions'}`, 'Busiest week', week(b.weekCount))}
+    ${row('chart', `${b.weekMins.mins} min`, 'Most minutes in a week', week(b.weekMins))}
+    ${row('flame', `${b.streak.n} ${b.streak.n === 1 ? 'day' : 'days'}`, 'Longest streak', b.streak.n > 1 ? `to ${shortDate(b.streak.to)}` : shortDate(b.streak.to))}
+    </ul></section>`;
+}
+
+function badgesCard() {
+  if (!state.sessions.length) return '';
+  const { all } = milestones();
+  return `<section class="card"><h2>Badges</h2><div class="badges">${all.map(m =>
+    `<div>${badge(m, !!m.date)}<span class="small ${m.date ? '' : 'muted'}">${esc(m.label)}</span></div>`).join('')}</div>
+    <p class="muted small">Earn them by logging sessions and training days in a row.</p></section>`;
+}
+
+function goalCard() {
+  const g = state.weekGoal;
+  return `<details class="card"><summary>Weekly goal${g ? `: ${g} ${g === 1 ? 'session' : 'sessions'}` : ''}</summary>
+    <form data-form="goal"><label>Sessions a week<select name="goal">
+      ${[0, 1, 2, 3, 4, 5, 6, 7].map(n => `<option value="${n}" ${n === g ? 'selected' : ''}>${n ? n : 'No goal'}</option>`).join('')}</select></label>
+      <p class="muted small">Home shows a ring that fills up as you log sessions. Weeks start on Monday.</p>
+      <button class="btn primary wide">Save goal</button></form></details>`;
+}
+
 function programMini(p) {
   const s = progStats(p), t = techById(p.techId);
   return `<a class="card" href="#/p/${p.id}"><p class="eyebrow">Your program</p><h2>${esc(t.name)}</h2>
@@ -165,6 +217,7 @@ function trainScreen() {
     ${barChart(weeks.map(w => w.mins), weeks.map(w => shortDate(w.start)), 'Minutes trained each week')}
     <p class="muted small">Minutes trained each week (week starting)</p>
     <div class="stats">${stat(weeks.at(-1).mins, 'this week', 'clock')}${stat(avg, 'avg/week before', 'chart')}${stat(streak(), 'day streak', 'flame')}</div></section>
+  ${goalCard()}${bestsCard()}${badgesCard()}
   <section class="card"><h2>History</h2>
     ${list.length ? `<ul class="list">${list.map(sessionRow).join('')}</ul>` : emptyState('No sessions yet. Log your first one above.')}</section>`;
 }
@@ -416,6 +469,10 @@ document.addEventListener('submit', e => {
     case 'targets':
       state.targets = { kcal: num(f.kcal), protein: num(f.protein) }; state.unit = f.unit;
       toast('Targets saved');
+      break;
+    case 'goal':
+      state.weekGoal = Math.min(14, Math.max(0, Math.round(num(f.goal))));
+      toast(state.weekGoal ? 'Goal saved' : 'Goal turned off');
       break;
     case 'camp':
       state.camp = { date: f.date, opponent: f.opponent.trim(), cls: f.cls.trim(), limitKg: f.limit ? Math.round(toKg(+f.limit) * 100) / 100 : null, start: (state.camp && state.camp.start) || ymd() };

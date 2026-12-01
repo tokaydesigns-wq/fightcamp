@@ -62,7 +62,8 @@ function loadState() {
     fights: dated(s.fights).filter(x => ['win', 'loss', 'draw'].includes(x.result))
       .map(x => ({ ...x, id: String(x.id || uid()), opponent: String(x.opponent ?? ''), method: FIGHT_METHODS[x.method] ? x.method : 'other', notes: String(x.notes ?? '') })),
     timer: Object.assign({ rounds: 3, work: 180, rest: 60 }, s.timer), // seconds
-    southpaw: !!s.southpaw,       // technique animations shown mirrored, for left-handers
+    weekGoal: Math.min(14, Math.max(0, Math.round(+s.weekGoal || 0))),   // sessions a week to aim for (0 = no goal)
+    southpaw: !!s.southpaw,      // technique animations shown mirrored, for left-handers
     installTipHidden: !!s.installTipHidden,   // the "add to your home screen" tip on Home was closed
   };
 }
@@ -97,6 +98,52 @@ function streak() {
   if (!days.has(d)) d = addDays(d, -1);
   while (days.has(d)) { n++; d = addDays(d, -1); }
   return n;
+}
+
+// Runs of training days in a row, oldest first: [{ n, from, to }]
+function dayRuns() {
+  const days = [...new Set(state.sessions.map(s => s.date))].sort(), out = [];
+  for (const d of days) {
+    const last = out.at(-1);
+    if (last && addDays(last.to, 1) === d) { last.n++; last.to = d; } else out.push({ n: 1, from: d, to: d });
+  }
+  return out;
+}
+
+// Personal bests, worked out from the log (nothing extra is saved). Ties go to the earlier one.
+function personalBests() {
+  const ss = [...state.sessions].sort((a, b) => a.date.localeCompare(b.date));
+  if (!ss.length) return null;
+  const top = key => ss.reduce((b, s) => (+s[key] || 0) > (+b[key] || 0) ? s : b);
+  const weeks = {};
+  for (const s of ss) {
+    const k = weekStart(s.date);
+    if (!weeks[k]) weeks[k] = { start: k, count: 0, mins: 0 };
+    weeks[k].count++; weeks[k].mins += +s.mins || 0;
+  }
+  const ws = Object.values(weeks), bestWeek = key => ws.reduce((b, w) => w[key] > b[key] ? w : b);
+  const streakBest = dayRuns().reduce((b, r) => r.n > b.n ? r : b);
+  return { longest: top('mins'), rounds: top('rounds'), weekCount: bestWeek('count'), weekMins: bestWeek('mins'), streak: streakBest };
+}
+
+// Badges for sessions logged and days in a row
+const MILESTONES = [
+  ...[10, 25, 50, 100, 250].map(n => ({ kind: 'sessions', n, label: `${n} sessions` })),
+  ...[7, 14, 30].map(n => ({ kind: 'streak', n, label: `${n}-day streak` })),
+];
+
+// Every badge with the day it was earned (null if not yet), the newest earned one, and the next to aim for
+function milestones() {
+  const dates = state.sessions.map(s => s.date).sort(), runs = dayRuns();
+  const all = MILESTONES.map(m => ({ ...m, date: m.kind === 'sessions' ? dates[m.n - 1] || null
+    : (runs.find(r => r.n >= m.n) ? addDays(runs.find(r => r.n >= m.n).from, m.n - 1) : null) }));
+  const earned = all.filter(m => m.date);
+  // (the latest date wins; on the same day the bigger badge does)
+  const newest = earned.reduce((b, m) => !b || m.date > b.date || (m.date === b.date && m.n > b.n) ? m : b, null);
+  const next = all.find(m => m.kind === 'sessions' && !m.date) || all.find(m => !m.date) || null;
+  // (for a streak badge, the streak you're on now is what counts toward it)
+  const have = next ? (next.kind === 'sessions' ? dates.length : streak()) : 0;
+  return { all, newest, next, have };
 }
 
 /* ---------- Food maths ---------- */

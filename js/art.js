@@ -96,6 +96,17 @@ const ICONS = {
 };
 const icon = name => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
+// A milestone badge: a medal on a ribbon with the number (a flame on top for streaks).
+// Badges not earned yet are drawn faded.
+function badge(m, earned = true) {
+  const streakB = m.kind === 'streak';
+  return `<svg class="badge ${earned ? '' : 'off'}" viewBox="0 0 64 74" role="img" aria-label="${esc(m.label)}${earned ? '' : ' (not earned yet)'}">
+    <path class="badge-rib" d="M21 46 15 72l17-8 17 8-6-26z"/>
+    <circle class="badge-out" cx="32" cy="30" r="27"/><circle class="badge-in" cx="32" cy="30" r="21"/>
+    ${streakB ? '<path class="badge-fl" d="M32 12c.6 2 3 3.4 3 6a3 3 0 0 1-6 0c0-1.7 1.2-2.6 1.2-4 .9.6 1.3 1.3 1.3 2 .5-1.4.5-2.6.5-4z"/>' : ''}
+    <text class="badge-n" x="32" y="${streakB ? 41 : 36}" style="font-size:${m.n >= 100 ? 15 : 18}px">${m.n}</text></svg>`;
+}
+
 // A friendly picture for empty lists: a fighter in guard, waiting
 function emptyState(msg) {
   return `<div class="empty"><svg viewBox="96 30 110 214" aria-hidden="true">${picto(GUARD, { color: 'var(--line)', gap: 'var(--card)', far: 1 })}</svg>

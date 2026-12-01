@@ -10,6 +10,7 @@ const tset = () => state.timer;
 // Start fresh with these settings (from a drill link or the settings form)
 function timerSetup(rounds, work, rest) {
   state.timer = { rounds, work, rest }; save();
+  pickedPreset = null;   // a preset button sets it again straight after
   timerReset();
 }
 function timerReset() {
@@ -96,6 +97,32 @@ function timerToggle() {
 
 const PHASE_LABEL = { idle: 'Ready when you are', prep: 'Get ready', work: 'Fight!', rest: 'Rest', done: 'Done. Great work!' };
 
+// Ready-made conditioning setups. Each one just fills in the usual rounds, round time and rest.
+// (The 10-second warning only sounds in rounds longer than 20 seconds, so Tabata has none.)
+const PRESETS = [
+  { id: 'tabata', name: 'Tabata', rounds: 8, work: 20, rest: 10, what: 'Flat-out bursts: burpees, sprawls, fast punches' },
+  { id: 'skip', name: 'Skipping', rounds: 3, work: 180, rest: 60, what: 'Jump rope rounds to warm up or build your engine' },
+  { id: 'sprint', name: 'Bag sprints', rounds: 6, work: 30, rest: 30, what: 'Non-stop straight punches on the bag, as fast as you can' },
+];
+const presetLink = p => `${p.rounds}-${p.work}-${p.rest}`;
+// The preset last tapped, while the timer is still set to it (Skipping has the same times as
+// ordinary boxing rounds, so the times alone can't tell which one was chosen)
+let pickedPreset = null;
+const activePreset = () => { const s = tset(), p = PRESETS.find(p => p.id === pickedPreset);
+  return p && p.rounds === s.rounds && p.work === s.work && p.rest === s.rest ? p : null; };
+const totalTime = p => p.rounds * p.work + (p.rounds - 1) * p.rest;
+const phaseLabel = () => timer.phase === 'work' && activePreset() ? 'Work!' : PHASE_LABEL[timer.phase];
+
+function presetsCard() {
+  const cur = activePreset();
+  return `<section class="card cond"><h2>Conditioning</h2>
+    <p class="muted small">Tap one to set the timer, then press Start.</p>
+    <div class="cond-list">${PRESETS.map(p => `<button class="cond-btn${cur === p ? ' on' : ''}" data-act="timer-preset" data-p="${p.id}" aria-pressed="${cur === p}">
+      <b>${p.name}</b><span class="cond-dose">${p.rounds} × ${fmtClock(p.work)} on, ${fmtClock(p.rest)} rest · ${fmtClock(totalTime(p))} total</span>
+      <span class="muted small">${p.what}</span></button>`).join('')}</div>
+  </section>`;
+}
+
 function phaseLength() {
   const s = tset();
   return { prep: PREP, work: s.work, rest: s.rest, idle: s.work, done: 1 }[timer.phase];
@@ -110,7 +137,8 @@ function timerScreen(arg) {
   }
   if (timer.phase === 'idle') timer.left = tset().work;
   const s = tset();
-  const opt = (vals, cur, label) => vals.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label(v)}</option>`).join('');
+  // (a preset's own times, like 20 seconds, are added to the lists so the form shows them)
+  const opt = (vals, cur, label) => [...new Set([...vals, cur])].sort((a, b) => a - b).map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>${label(v)}</option>`).join('');
   return `<button class="back" data-act="timer-back">‹ Back</button>
   <h1 class="title">Round timer</h1>
   <section class="card timer" id="tmr">
@@ -121,6 +149,7 @@ function timerScreen(arg) {
     <div class="t-btns"><button class="btn primary t-go" data-act="timer-go"></button>
       <button class="btn" data-act="timer-reset">Reset</button></div>
   </section>
+  ${presetsCard()}
   <form class="card" data-form="timer"><h2>Rounds and times</h2>
     <div class="grid3">
       <label>Rounds<select name="rounds">${opt([1, 2, 3, 4, 5, 6, 8, 10, 12], s.rounds, v => v)}</select></label>
@@ -139,7 +168,7 @@ function paintTimer() {
   const s = tset(), len = phaseLength() || 1;
   el.dataset.phase = timer.phase;
   el.querySelector('.t-left').textContent = fmtClock(Math.max(0, timer.left));
-  el.querySelector('.t-phase').textContent = PHASE_LABEL[timer.phase];
+  el.querySelector('.t-phase').textContent = phaseLabel();
   el.querySelector('.t-round').textContent = timer.phase === 'done'
     ? `${s.rounds} ${s.rounds === 1 ? 'round' : 'rounds'} finished` : `Round ${timer.round} of ${s.rounds}`;
   el.querySelector('.prog').style.strokeDashoffset = timer.phase === 'idle' || timer.phase === 'done' ? 0 : 100 - (timer.left / len) * 100;
@@ -153,6 +182,16 @@ document.addEventListener('click', e => {
     case 'timer-go': timerToggle(); break;
     case 'timer-reset': timerReset(); paintTimer(); break;
     case 'timer-back': history.length > 1 ? history.back() : (location.hash = '#/train'); break;
+    case 'timer-preset': {
+      // Switches even mid-round (stopping the one running); the address shows the new times
+      const p = PRESETS.find(p => p.id === el.dataset.p);
+      if (!p) break;
+      timerSetup(p.rounds, p.work, p.rest); pickedPreset = p.id;
+      const h = `#/timer/${presetLink(p)}`;
+      if (location.hash === h) render(); else location.hash = h;
+      toast(`${p.name} set: press Start`);
+      break;
+    }
     case 'timer-open': location.hash = `#/timer/${el.dataset.r}-${el.dataset.w}-60`; break;
   }
 });

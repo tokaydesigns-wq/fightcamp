@@ -44,5 +44,14 @@ function meter(name, val, target, unit = '') {
     <div class="bar"><i style="width:${pct}%"></i></div></div>`;
 }
 
+// A ring that fills as the weekly goal gets closer, with the count in the middle
+function goalRing(done, goal) {
+  const r = 22, c = 2 * Math.PI * r, f = goal ? Math.min(1, done / goal) : 0;
+  return `<svg class="goal-ring ${done >= goal ? 'hit' : ''}" viewBox="0 0 56 56" aria-hidden="true">
+    <circle cx="28" cy="28" r="${r}" class="gr-bg"/>
+    <circle cx="28" cy="28" r="${r}" class="gr-fg" stroke-dasharray="${(c * f).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 28 28)"/>
+    <text x="28" y="33" class="gr-n">${done}</text></svg>`;
+}
+
 // A number tile, with an optional icon name from art.js
 const stat = (n, label, ic) => `<div class="stat">${ic ? icon(ic) : ''}<b>${n}</b><span>${esc(label)}</span></div>`;

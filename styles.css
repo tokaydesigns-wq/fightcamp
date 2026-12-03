@@ -125,7 +125,7 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; margin: 2px 0 0
 details > summary { cursor: pointer; font-weight: 700; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 details.card > summary::after { content: '+'; float: right; color: var(--muted); }
-details.card[open] > summary::after { content: '–'; }
+details.card[open] > summary::after { content: 'Ã¢â‚¬â€œ'; }
 
 /* Lists */
 .list { list-style: none; padding: 0; margin: 0; }
@@ -330,3 +330,61 @@ button.back { border: 0; background: none; color: var(--accent); font: inherit; 
 .spin { width: 34px; height: 34px; margin: 6px auto 10px; border-radius: 50%; border: 4px solid var(--line); border-top-color: var(--accent); animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .banner .btn + .btn { margin-left: 6px; }
+
+/* ---------- Conditioning timers ---------- */
+.cond-list { display: grid; gap: 8px; margin-top: 10px; }
+.cond-btn {
+  display: grid; gap: 2px; width: 100%; padding: 12px 14px; text-align: left; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit;
+}
+.cond-btn b { font-size: 16px; }
+.cond-dose { font-size: 14px; font-weight: 600; color: var(--accent); }
+.cond-btn.on { border-color: var(--accent); background: var(--soft); }
+/* ---------- Sparring notes and fight record ---------- */
+.spar-notes { margin-top: 4px; }
+.spar-last { border-radius: 12px; padding: 10px 12px; margin: 4px 0 8px; }
+.spar-last p { margin: 2px 0; }
+.spar-line { margin: 2px 0; }
+.record { display: flex; align-items: baseline; gap: 10px; margin: 0 0 10px; }
+.record b { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.fight-due { border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.fight-due p { margin: 0; font-weight: 600; }
+.fight-form { margin: 0 0 6px; }
+.fights .list { margin-top: 8px; }
+.row-btns { display: flex; flex: none; }
+.row-btns .x { font-size: 20px; }
+.res { display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+  padding: 2px 7px; border-radius: 99px; margin-right: 6px; vertical-align: 2px; border: 1px solid currentColor; }
+.res-win { color: var(--good); }
+.res-loss { color: var(--accent); }
+.res-draw { color: var(--muted); }
+/* ---------- Weekly goal, bests, milestones ---------- */
+.wk-goal { display: flex; gap: 12px; align-items: center; margin-top: 6px; }
+.wk-goal p { margin: 2px 0 0; }
+.goal-ring { width: 56px; height: 56px; flex: none; }
+.gr-bg { fill: none; stroke: var(--bg); stroke-width: 7; }
+.gr-fg { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; transition: stroke-dasharray .3s; }
+.goal-ring.hit .gr-fg { stroke: var(--good); }
+.gr-n { text-anchor: middle; font-size: 16px; font-weight: 800; fill: var(--ink); }
+.milestone { display: flex; gap: 14px; align-items: center; }
+.milestone > div { flex: 1; min-width: 0; }
+.milestone h2 { margin: 0 0 2px; }
+.milestone p { margin: 4px 0 0; }
+.milestone .bar { margin-top: 8px; }
+.badge { width: 56px; height: 64px; flex: none; }
+.badge-rib { fill: var(--accent); }
+.badge-out { fill: var(--warn); }
+.badge-in { fill: var(--card); stroke: var(--warn); stroke-width: 2; }
+.badge-fl { fill: var(--accent); }
+.badge-n { text-anchor: middle; font-weight: 800; fill: var(--ink); }
+.badge.off { opacity: .3; filter: grayscale(1); }
+.badges { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 6px; text-align: center; }
+.badges > div { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.badges span { line-height: 1.2; }
+.bests { list-style: none; padding: 0; margin: 0; }
+.bests li { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); margin: 0; }
+.bests li:first-child { border-top: 0; padding-top: 2px; }
+.bests li > div { flex: 1; min-width: 0; }
+.bests b { display: block; font-size: 18px; }
+.bests li > span { text-align: right; flex: none; max-width: 40%; }
+.bests .ic { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

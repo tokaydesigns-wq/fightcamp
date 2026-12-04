@@ -388,3 +388,11 @@ button.back { border: 0; background: none; color: var(--accent); font: inherit; 
 .bests b { display: block; font-size: 18px; }
 .bests li > span { text-align: right; flex: none; max-width: 40%; }
 .bests .ic { width: 22px; height: 22px; flex: none; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- Learn steps ---------- */
+.step-list li { flex-wrap: wrap; }
+.step-list .step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 4px; border-radius: 50%;
+  background: var(--line); color: var(--ink); font-size: 12px; letter-spacing: 0; vertical-align: 1px; }
+.step-list li.done .step-n { background: var(--accent); color: var(--accent-ink); }
+.step-list .step-go { flex-basis: 100%; margin: 0 0 12px 34px; max-width: calc(100% - 34px); text-align: center; }
+.step-next { margin: 8px 0 0; overflow-wrap: anywhere; }

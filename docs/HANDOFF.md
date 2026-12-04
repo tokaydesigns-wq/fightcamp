@@ -6,7 +6,7 @@ Read `CLAUDE.md` first (rules, file map, testing). This note covers where things
 
 A free phone web app (PWA) for martial artists, live at https://tokaydesigns-wq.github.io/fightcamp/
 (GitHub Pages deploys `main`). Training log, food and weight, fight-camp countdown, "learn from a
-famous fighter" 4-week programs with 2D and 3D animations, round timer, backup and restore.
+famous fighter" steps to learn each technique with 2D and 3D animations, round timer, backup and restore.
 The owner isn't a developer: plain language, screenshots, pull requests only (never push to `main`).
 
 ## Live on main

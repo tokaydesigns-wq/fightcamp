@@ -6,7 +6,7 @@ A free phone app for martial artists (boxing, Muay Thai, BJJ, wrestling, MMA).
 - **Food**: log meals (calories and protein) and your weight against daily targets.
 - **Camp**: set a fight date for a countdown and tips for each stage of camp.
 - **Learn**: type something like "Lomachenko footwork" to get the fighter's Wikipedia profile
-  and a 4-week drill program for that technique, with a checklist.
+  and the steps to learn that technique, with a checklist.
 
 Everything is saved on your device. No account, no ads, no API keys.
 

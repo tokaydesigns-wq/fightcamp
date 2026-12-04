@@ -14,11 +14,31 @@ Tags: `[bug]` something broken · `[feature]` new section or ability · `[polish
 
 ## Up next
 
-- (nothing queued)
+Picked by the owner on Dec 4, 2026. Do them in this order, one per night, each as its own pull request
+with its own version bump. Each new saved field needs a default in `loadState()`, has to survive backup
+and restore, and must work at 375px in light and dark mode. All of it stays on the phone, so
+`privacy.html` doesn't change.
+
+- [ ] `[feature]` **One-tap usual sessions.** On Train, let the owner save a session as a "usual" one
+  (type, minutes, rounds, effort, and a short name like "Tuesday Muay Thai"). Show the usuals as buttons
+  above the log form; one tap logs it for today with a toast and an Undo. Manage them (rename, delete) in a
+  small list. Up to about 8.
+- [ ] `[feature]` **Water tracker.** On the Food screen, a "Water today" card: tap +1 glass (250 ml), with a
+  minus to fix mistakes, and a daily target (default 8 glasses, editable with the other food targets).
+  Shown with the existing `meter`. Saved per day. Keep the advice plain: no water-cutting advice (see
+  the conservative weight-cut rule in CLAUDE.md).
+- [ ] `[feature]` **Favourite meals.** On the Food screen, a star on each recent meal and in the meal list;
+  starred meals always show first for one-tap logging (above the recent ones), with the same calories and
+  protein. Unstar to remove.
+- [ ] `[feature]` **Light/dark switch.** A choice of Auto (follow the phone), Light or Dark, on the About
+  screen. Today dark mode comes only from `@media (prefers-color-scheme: dark)` in styles.css, so add a
+  `data-theme` on `<html>` that forces one or the other. Also check the `theme-color` meta tag, the 3D
+  glove colour (moves3d.js reads `prefers-color-scheme`), banners, charts and the Video check screen.
+  Saved, and applied before the first screen draws so there's no flash.
 
 ## In review
 
-- [x] `[feature]` Weekly goal, sparring notes, fight record, conditioning timers (Tabata, skipping, bag sprints), personal bests and milestone badges, all picked by the owner on Dec 1, 2026 (v42, one pull request)
+- (nothing waiting)
 
 ## Needs the owner
 
@@ -38,6 +58,8 @@ Tags: `[bug]` something broken · `[feature]` new section or ability · `[polish
 
 ## Done
 
+- [x] Weekly goal, sparring notes, fight record, conditioning timers, personal bests and milestone badges (PR #45, v42)
+- [x] Tester page and feedback form (PR #44), iPhone install tip (PR #43, v41), Video check arm-swing notes on kicks and knees (PR #42, v40), renamed to Ringcraft (PR #41, v39)
 - [x] Clinch knee and a new Elbows technique, both in 3D (PR #26)
 - [x] Bug fixes from an overnight test of the whole app (PR #27)
 - [x] Right vs wrong: a common mistake for every 3D move (PR #28)

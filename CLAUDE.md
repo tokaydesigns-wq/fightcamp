@@ -1,7 +1,7 @@
 # Ringcraft (formerly FightCamp): notes for Claude
 
 Ringcraft is a phone web app (installable PWA) for martial artists: training log, food and weight,
-fight-camp countdown with tips, and "learn from a famous fighter" 4-week drill programs.
+fight-camp countdown with tips, and "learn from a famous fighter" steps to learn each technique.
 It is separate from the owner's other app, Planerr. Live at https://tokaydesigns-wq.github.io/fightcamp/.
 GitHub Pages deploys straight from `main`, so anything merged to `main` goes live within a minute or two.
 
@@ -34,20 +34,20 @@ pull request a night. It never merges. The owner adds ideas under Inbox and merg
 | --- | --- |
 | `js/core.js` | Helpers, dates (`ymd` strings), `SESSION_TYPES`, saved state (`loadState`/`save`), training and food maths |
 | `js/charts.js` | SVG `barChart`, `lineChart`, `meter`, `stat` |
-| `js/techniques.js` | `TECHS` library (31 techniques, drills by solo/gear/partner/live) and `buildPlan()` 4-week builder |
+| `js/techniques.js` | `TECHS` library (31 techniques, drills by solo/gear/partner/live) and `buildSteps()` (the steps to learn a technique, grouped by `STEP_PHASES`) |
 | `js/fighters.js` | `FIGHTERS` (aliases, signature techniques, "how they do it" notes), `styleFromText` |
 | `js/camp.js` | `PHASES` of a fight camp with tips, `campStatus`, `cutPace` |
-| `js/learn.js` | Query matching, Wikipedia lookup, Learn and program screens, `learnAct` clicks |
+| `js/learn.js` | Query matching, Wikipedia lookup, Learn and technique steps screens, `learnAct` clicks |
 | `js/moves.js` | Animated SVG technique demos: `DEMOS` keyframes (side-view stick figure or top-down feet), `moveDemo(id)`, one shared animation loop started by `startDemos()` |
 | `js/moves3d.js` | 3D mannequin view for demos: `POSES3D` (one 3D pose per 2D keyframe, same timing and cues), two-bone IK, three.js scene with a heavy bag, Side/Front/Behind views, drag to turn. three.js loads the first time a move with 3D is shown |
 | `js/vendor/` | three.js 0.187.0 (MIT, `LICENSE.three.txt`). `three.core.js` is the minified core, renamed because the module imports that name |
 | `js/art.js` | Artwork in SVG: `picto()` pictogram fighter drawn from the 2D poses in moves.js, `ART` banner scenes, `banner()` screen headers, `ICONS`/`icon()` for stat tiles, `emptyState()` |
 | `js/timer.js` | Round timer (`#/timer/R-WORK-REST`): bell via Web Audio, 10-second warning, vibration, screen wake lock, `drillTimerBtn` for drill doses |
-| `js/video.js` | Video check (`#/video`): MediaPipe pose tracking on the phone (`js/vendor/mediapipe`, loaded on first use), "which one is you?", play-through frame sampling, `measure`/`findStrikes`/`buildReport` rules that turn joints into notes |
+| `js/video.js` | Video check (`#/video`): MediaPipe pose tracking on the phone (`js/vendor/mediapipe`, loaded on first use), "which one is you?", play-through frame sampling, `measure`/`findStrikes`/`buildReport` rules that turn joints into notes. `#/video/<technique>` checks one move: `VC_TECH` lists the moves it can judge (strikes only), `techNotes` holds their rules, `findElbows` finds elbow strikes; tested on the owner's technique clips and the labelled gym clips in `Test videos` |
 | `js/ui.js` | Router, Home/Train/Food/Camp screens, click/input/submit handlers. Must load last. |
 | `sw.js` | Offline cache. Bump `CACHE` (`fightcamp-vN`) on every release **and set `APP_VERSION` in core.js to the same N** (shown on Home so the owner can see which version they have); add new files to `SHELL`. |
 
-- Routes: `#/home`, `#/train`, `#/food`, `#/camp`, `#/learn`, `#/p/ID` (a program), `#/timer`, `#/video`, `#/about` (privacy summary, health note, credits; linked at the bottom of Home).
+- Routes: `#/home`, `#/train`, `#/food`, `#/camp`, `#/learn`, `#/p/ID` (a technique's steps), `#/timer`, `#/video`, `#/about` (privacy summary, health note, credits; linked at the bottom of Home).
 - `store/` holds the app-store icons, Play banner, screenshots and listing text (`LISTING.md`); `store/README.md` says how to re-make the screenshots with sample data. Not part of the app or the offline cache.
 - `testers.html` is the page for beta testers (a week of things to try, and a feedback form). There's no server, so the
   form turns the answers into a message the tester sends with the phone's Share menu (or copies). Not in the offline cache
@@ -57,7 +57,7 @@ pull request a night. It never merges. The owner adds ideas under Inbox and merg
 - Animations exist for jab, cross, hook, uppercut, body shot, slip, roundhouse, switch kick, low kick, teep,
   clinch knee (`clinch`), rear horizontal elbow (`elbow`), angles and distance.
   The Orthodox/Southpaw chip on each card mirrors them all (`state.southpaw`, cues swap left/right via `mirrorWords`). To add one, add keyframes to
-  `DEMOS` in moves.js with the technique's id; it then shows on the Learn result and program page automatically.
+  `DEMOS` in moves.js with the technique's id; it then shows on the Learn result and steps page automatically.
 - **3D is the only view for moves that have 3D.** There is no 2D/3D button (the owner decided this; don't add it back).
   Moves with `POSES3D` are marked `data-start3d` and always open in 3D (`open3d(el)`). The 2D drawing in `DEMOS` is kept
   only as a silent backup: if 3D can't run on a phone, the card quietly keeps the 2D drawing. Footwork (angles, distance)
@@ -81,8 +81,12 @@ pull request a night. It never merges. The owner adds ideas under Inbox and merg
   Weights are stored in kg and converted for display. Since v42 it also holds `weekGoal` (sessions a week,
   0 = off), `fights` (the fight record on Camp) and, on sparring sessions, `worked`/`fix` notes. Personal
   bests and milestone badges are worked out from the log and aren't saved. Conditioning presets live in timer.js.
-- Program ticks are keyed `week-item` against `buildPlan()`, so reordering a technique's drills
-  shifts existing ticks. Add drills at the end where possible.
+- Learn: a technique you're learning is saved in `state.programs` (old name kept so older data and backups
+  load) as `{id, techId, fighter, wiki, started, done}`. `done` holds step ids from `buildSteps()`
+  (`study`, `k0`..`kN` for the key points, `solo`, `gear`, `partner`, `video`, `live`), so step text can
+  change freely but ids must stay. The `video` step shows only when `vcTechCheckable(techId)` (video.js) says
+  Video check can judge that move, and links to `#/video/<techId>`. Until v43 these were 4-week programs
+  ticked as `week-item` ("0-1"); `loadState()` drops those old ticks.
 
 ## Testing
 

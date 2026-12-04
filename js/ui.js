@@ -85,7 +85,7 @@ function aboutScreen() {
       <li><b>3D animations</b> are drawn with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, MIT licence. <a href="js/vendor/LICENSE.three.txt" target="_blank" rel="noopener">Licence</a></li>
       <li><b>Video check</b> uses Google <a href="https://ai.google.dev/edge/mediapipe" target="_blank" rel="noopener">MediaPipe</a> Tasks Vision and its Pose Landmarker model, Apache License 2.0. <a href="js/vendor/mediapipe/LICENSE.txt" target="_blank" rel="noopener">Licence</a> · <a href="js/vendor/mediapipe/NOTICE.txt" target="_blank" rel="noopener">Notice</a></li>
       <li><b>Fighter summaries and photos</b> come from <a href="https://en.wikipedia.org" target="_blank" rel="noopener">Wikipedia</a>. Text is available under the <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> licence; each photo's author and licence are on its Wikipedia page ("Read more on Wikipedia").</li>
-      <li><b>Drills, programs, animations and artwork</b> are Ringcraft's own.</li>
+      <li><b>Drills, learning steps, animations and artwork</b> are Ringcraft's own.</li>
     </ul></section>`;
 }
 
@@ -189,9 +189,10 @@ function goalCard() {
 
 function programMini(p) {
   const s = progStats(p), t = techById(p.techId);
-  return `<a class="card" href="#/p/${p.id}"><p class="eyebrow">Your program</p><h2>${esc(t.name)}</h2>
+  return `<a class="card" href="#/p/${p.id}"><p class="eyebrow">Learning</p><h2>${esc(t.name)}</h2>
     ${p.fighter ? `<p class="muted small">like ${esc(p.fighter)}</p>` : ''}
-    <div class="bar"><i style="width:${s.pct}%"></i></div><p class="muted small">${s.done} of ${s.total} drills done</p></a>`;
+    <div class="bar"><i style="width:${s.pct}%"></i></div><p class="muted small">${s.done} of ${s.total} steps done</p>
+    ${s.next ? `<p class="small step-next">Next: <b>${esc(s.next.text)}</b></p>` : '<p class="small step-next">All steps done.</p>'}</a>`;
 }
 
 /* ---------- Train ---------- */

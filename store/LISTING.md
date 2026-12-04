@@ -51,7 +51,7 @@ LEARN MOVES IN 3D
 • A 3D fighter shows each move: watch from the side, front or behind, drag to turn, play in slow motion
 • Right vs wrong: flip to the most common mistake and see why it gets you hit
 • Lead and rear versions, combinations, and orthodox or southpaw at a tap
-• Key points, common mistakes and a 4-week drill program for each technique, with solo, bag, partner and sparring drills
+• Key points, common mistakes and the steps to learn each technique, from slow mirror work to bag, partner and sparring drills, ticked off as you go
 • Look up a famous fighter and train the techniques they're known for
 
 FIGHT CAMP

@@ -2,7 +2,7 @@
 
 // The app's version, shown on the Home screen. Keep it equal to the number in CACHE in sw.js
 // (bump both on every release).
-const APP_VERSION = 42;
+const APP_VERSION = 43;
 
 
 const KEY = 'fightcamp.v1';
@@ -56,8 +56,12 @@ function loadState() {
     targets: Object.assign({ kcal: 2500, protein: 160 }, s.targets),
     unit: s.unit === 'lb' ? 'lb' : 'kg',
     camp: s.camp && /^\d{4}-\d\d-\d\d$/.test(s.camp.date) ? s.camp : null,   // {date, opponent, cls, limitKg, start}
+    // Techniques you're learning (still saved as "programs", so older data and backups load):
+    // {id, techId, fighter, wiki, started, done:{stepId: true}}. Until v43 these were 4-week programs
+    // ticked as "week-item" (e.g. "0-1"); those ticks don't match the new steps, so they're dropped.
     programs: (Array.isArray(s.programs) ? s.programs : []).filter(p => p && typeof p.techId === 'string')
-      .map(p => ({ ...p, done: p.done || {} })),   // {id, techId, fighter, wiki, started, done:{}}
+      .map(p => ({ ...p, done: Object.fromEntries(Object.entries(p.done && typeof p.done === 'object' ? p.done : {})
+        .filter(([k, v]) => v && !/^\d+-\d+$/.test(k))) })),
     // Past fights: {id, date, opponent, result: win/loss/draw, method: ko/decision/sub/other, notes}
     fights: dated(s.fights).filter(x => ['win', 'loss', 'draw'].includes(x.result))
       .map(x => ({ ...x, id: String(x.id || uid()), opponent: String(x.opponent ?? ''), method: FIGHT_METHODS[x.method] ? x.method : 'other', notes: String(x.notes ?? '') })),

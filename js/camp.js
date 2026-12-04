@@ -36,7 +36,7 @@ const PHASES = [
     goal: 'Recover fully before the next camp.',
     train: ['At least a week off hard training', 'Get any head knocks checked and follow any medical suspension'],
     food: ['Eat well and rehydrate, but get back to normal eating, not a binge'],
-    tips: ['Watch the fight with your coach and write down 3 things to work on', 'Turn one of them into a program in Learn'] },
+    tips: ['Watch the fight with your coach and write down 3 things to work on', 'Pick the technique for one of them in Learn and work through its steps'] },
 ];
 
 const phaseFor = daysOut => PHASES.find(p => daysOut >= p.min && daysOut <= p.max);

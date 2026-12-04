@@ -13,9 +13,29 @@ const colorCv = document.createElement('canvas');  // a small copy of the frame 
 
 // Current check. The <video> element lives here so it survives re-renders.
 const vc = { step: 'pick', kind: 'pads', stance: 'orthodox', url: '', video: null, aspect: 1, people: [],
-  pickTime: 0, pick: 0, run: 0, progress: 0, cancel: false, track: null, report: null, err: '', msg: '' };
+  pickTime: 0, pick: 0, run: 0, progress: 0, cancel: false, track: null, report: null, err: '', msg: '',
+  tech: null };   // a technique id when checking one move (opened from its steps), else null
 
 const VC_KINDS = { pads: 'Pads or heavy bag', shadow: 'Shadowboxing', spar: 'Sparring or a fight' };
+
+// Moves Video check can judge on their own (#/video/<technique id>, opened from a technique's
+// steps). type: what the tracker looks for; side: the hand that throws it (null when either can);
+// one: the move's name in a sentence. Footwork, head movement, feints and grappling aren't here:
+// the tracker can't read feet or two tangled bodies well enough to judge them.
+const VC_TECH = {
+  jab: { type: 'punch', side: 'lead', one: 'jab', many: 'jabs' },
+  cross: { type: 'punch', side: 'rear', one: 'cross', many: 'crosses' },
+  hook: { type: 'punch', side: null, one: 'hook', many: 'hooks', bent: true },
+  uppercut: { type: 'punch', side: null, one: 'uppercut', many: 'uppercuts', bent: true },
+  body: { type: 'punch', side: null, one: 'body shot', many: 'body shots', bent: true },
+  teep: { type: 'kick', one: 'teep', many: 'teeps', guard: 'one' },
+  roundhouse: { type: 'kick', one: 'kick', many: 'kicks' },
+  'low-kick': { type: 'kick', one: 'low kick', many: 'low kicks' },
+  'switch-kick': { type: 'kick', one: 'switch kick', many: 'switch kicks' },
+  clinch: { type: 'knee', one: 'knee', many: 'knees' },
+  elbow: { type: 'elbow', one: 'elbow', many: 'elbows' },
+};
+const vcTechCheckable = id => !!VC_TECH[id];
 
 /* ---------- Pose model ---------- */
 
@@ -403,7 +423,7 @@ async function analyseClip(pick) {
     render(); return;
   }
   vc.track = { frames, fps: frames.length / Math.max(dur, .1), dur, cut: v.duration > MAX_SECS + .5 };
-  vc.report = buildReport(vc.track, vc.kind, vc.stance);
+  vc.report = buildReport(vc.track, vc.kind, vc.stance, vc.tech);
   await seekTo(v, 0);
   vc.step = 'report'; render();
 }
@@ -603,7 +623,7 @@ function runs(M, test, minSecs = .5) {
   return out;
 }
 
-function buildReport(track, kind, stance) {
+function buildReport(track, kind, stance, tech) {
   const M = measure(track, stance), seenFrames = M.filter(m => m.hip).length;
   const cover = seenFrames / Math.max(M.length, 1);
   const { punches, kicks } = findStrikes(M);
@@ -731,13 +751,116 @@ function buildReport(track, kind, stance) {
     else note('Footwork', true, 'Good, you kept moving.');
   }
 
+  if (tech && VC_TECH[tech]) {
+    const focus = techNotes(VC_TECH[tech], track, M, punches, kicks, sank, otherSide);
+    // Keep only the guard notes about the time between reps; the move's own notes replace the rest
+    const guard = notes.filter(n => n.area === 'Guard' && n.good === false && !n.text.startsWith('When you punch'));
+    return { cover, up: guardFrames.length >= 10 ? up : null, punches: punches.length, kicks: kicks.length,
+      notes: [...focus.notes, ...guard], drills: [], found: focus.found };
+  }
   return { cover, up: guardFrames.length >= 10 ? up : null, punches: punches.length, kicks: kicks.length, notes, drills: [...drills] };
+}
+
+// Notes for one move (#/video/<technique>). Only the move's common mistakes that body tracking can
+// see are judged; each needs two frames or more, as a single frame is often the tracker slipping.
+// Reps at the very start or end of the clip are counted but not judged (only part of them is seen).
+function techNotes(T, track, M, punches, kicks, sank, otherSide) {
+  const notes = [], seen = M.filter(m => m.hip), t0 = seen.length ? seen[0].t : 0, t1 = seen.length ? seen.at(-1).t : 0;
+  const whole = (a, b) => a > t0 + .05 && b < t1 - .05;
+  const area = `Your ${T.many}`;
+  const note = (good, text, times = []) => notes.push({ area, good, text, times: times.slice(0, 5) });
+  const lowFrames = (side, a, b) => M.filter(m => m[side] && m.t >= a && m.t <= b && m[side].low > .6).length;
+  const of = (n, all) => all === 1 ? 'your ' + T.one : `${n} of ${all} ${T.many}`;
+  let reps = [];
+
+  if (T.type === 'punch') {
+    reps = punches;
+    if (!reps.length) {
+      note(null, T.bent ? `Couldn't pick up any ${T.many}. Bent-arm punches are hard for the tracker to see: film from the side with your whole body in view, and throw them a little slower.`
+        : `Couldn't pick up any ${T.many}. Film from the side with your whole body in view, so your arm moves across the picture.`);
+      return { notes, found: 0 };
+    }
+    const judged = reps.filter(p => whole(p.start, p.t + .3));
+    const dropped = judged.filter(p => lowFrames(otherSide(p.side), p.start - .1, p.t + .3) >= 2);
+    const slow = track.fps >= 8 ? judged.filter(p => p.back > .6) : [];
+    const usual = median(M.filter(m => m.lean != null).map(m => m.lean));
+    const over = judged.filter(p => Math.abs(p.lean - usual) > 18);
+    if (dropped.length) note(false, `Your other hand dropped on ${of(dropped.length, judged.length)}. Keep it by your chin while you punch.`, dropped.map(p => p.t));
+    if (slow.length && !T.bent) note(false, `${slow.length === 1 && judged.length === 1 ? 'It' : `${slow.length} of ${judged.length}`} hung out before coming back. Snap it straight back to your guard.`, slow.map(p => p.t));
+    if (over.length) note(false, `You leaned over on ${of(over.length, judged.length)}. Keep your head over your knees and let your feet close the distance.`, over.map(p => p.t));
+    if (judged.length && !dropped.length) note(true, 'Your other hand stayed up by your face.');
+    if (judged.length && !slow.length && !T.bent && track.fps >= 8) note(true, 'Each one came straight back to guard.');
+  } else if (T.type === 'kick' || T.type === 'knee') {
+    reps = kicks.filter(k => T.type === 'knee' ? k.knee : true);
+    if (!reps.length) {
+      note(null, `Couldn't pick up any ${T.many}. Film from the side with your whole body in view, feet included.`);
+      return { notes, found: 0 };
+    }
+    const judged = reps.filter(k => whole(k.start, k.last) && k.hands && k.hands.lead.n >= 2 && k.hands.rear.n >= 2);
+    const gone = (k, h) => h.low >= 2 || (T.type === 'kick' && h.out >= 2);
+    let bad;
+    if (T.guard === 'one') {
+      // A teep: the arm on the kicking side may swing back for balance, but not both
+      bad = judged.filter(k => k.hands.lead.low >= 2 && k.hands.rear.low >= 2);
+      if (bad.length) note(false, `Both hands dropped on ${of(bad.length, judged.length)}. Keep at least the other hand by your face as you push the foot out.`, bad.map(k => k.t));
+    } else if (T.type === 'knee') {
+      // Knees in the clinch: the hands hold the head or stay up, they don't drop to the sides
+      bad = judged.filter(k => k.hands.lead.low >= 2 && k.hands.rear.low >= 2);
+      if (bad.length) note(false, `Both hands dropped on ${of(bad.length, judged.length)}. Reach for the head and pull down as the knee comes up, or keep your hands up by your face.`, bad.map(k => k.t));
+    } else {
+      // Round kicks: the arm on the kicking side swings down, the other glove stays home
+      bad = judged.filter(k => gone(k, k.hands.lead) && gone(k, k.hands.rear));
+      if (bad.length) note(false, `Both hands left your face on ${of(bad.length, judged.length)}. Let the arm on the kicking side swing down, but keep the other glove by your chin.`, bad.map(k => k.t));
+    }
+    if (judged.length && !bad.length) note(true, T.type === 'knee' ? 'Your hands stayed up through each knee.' : `One glove stayed by your face on every ${T.one}.`);
+    if (!judged.length) note(null, `I saw ${reps.length === 1 ? 'one ' + T.one : reps.length + ' ' + T.many}, but not your arms clearly enough to judge your guard. Film from the side, a little further away.`);
+  } else if (T.type === 'elbow') {
+    reps = findElbows(track, M);
+    if (!reps.length) {
+      note(null, `Couldn't pick up any ${T.many}. Film from the side with your whole upper body in view.`);
+      return { notes, found: 0 };
+    }
+    const judged = reps.filter(e => whole(e.start, e.last));
+    const dropped = judged.filter(e => lowFrames(otherSide(e.side), e.start - .1, e.last + .2) >= 2);
+    if (dropped.length) note(false, `Your other hand dropped on ${of(dropped.length, judged.length)}. Keep it up guarding your face.`, dropped.map(e => e.t));
+    if (judged.length && !dropped.length) note(true, 'Your other hand stayed up guarding your face.');
+  }
+  notes.unshift({ area, good: null, text: `Picked up ${reps.length === 1 ? 'one ' + T.one : reps.length + ' ' + T.many}.`, times: reps.map(r => r.t).slice(0, 5) });
+  return { notes, found: reps.length };
+}
+
+// Elbow strikes: an elbow comes up to about shoulder height (in guard it sits well below), while the
+// arm stays bent and isn't throwing a punch. Two frames in a row, and one elbow per half second.
+function findElbows(track, M) {
+  const S = sides(vc.stance), out = [];
+  const byT = new Map(track.frames.filter(f => f.L).map(f => [f.t, f.L]));
+  const straightAt = new Set();
+  for (const m of M) for (const side of ['lead', 'rear']) if (m[side] && m[side].straight > .9) straightAt.add(m.t + side);
+  for (const side of ['lead', 'rear']) {
+    let cur = null;
+    for (const m of M) {
+      const L = m.hip && byT.get(m.t);
+      if (!L) continue;
+      const sh = midPt(L[J.lSh], L[J.rSh]), e = L[S[side].el];
+      const up = e[2] > .5 && (sh[1] - e[1]) / m.tl > -.15 && !straightAt.has(m.t + side);
+      if (up) { if (!cur) cur = { side, start: m.t, n: 0, t: m.t }; cur.n++; cur.last = m.t; }
+      else if (cur) { if (cur.n >= 2) out.push(cur); cur = null; }
+    }
+    if (cur && cur.n >= 2) out.push(cur);
+  }
+  out.sort((a, b) => a.start - b.start);
+  return out.filter((e, i) => !out.slice(0, i).some(q => e.start - q.last < .5));
 }
 
 /* ---------- Screen ---------- */
 
-function videoScreen() {
-  const head = banner('video', 'Video check', 'Film your pads, bag work or sparring. Get notes on your technique.');
+function videoScreen(arg) {
+  // #/video/<technique>: check that one move. The choice is made on the start screen, so a check
+  // that's running or finished keeps the move it started with.
+  if (vc.step === 'pick') vc.tech = VC_TECH[arg] && techById(arg) ? arg : null;
+  const T = vc.tech && VC_TECH[vc.tech], tech = vc.tech && techById(vc.tech);
+  const head = T ? banner('video', `Check your ${T.one}`, `Film a few ${T.many} and see what to fix.`)
+    : banner('video', 'Video check', 'Film your pads, bag work or sparring. Get notes on your technique.');
   if (vc.step === 'loading') return head + `<section class="card center"><div class="spin"></div><p>${esc(vc.msg)}</p></section>`;
   if (vc.step === 'analysing') return head + `<section class="card" id="vcProg"><h2>Checking your technique…</h2>
     <div class="vc-stage" id="vcStage"><canvas class="vc-ov"></canvas></div>
@@ -753,6 +876,20 @@ function videoScreen() {
         return `<button class="vc-person" data-act="vc-pick" data-i="${i}" style="left:${x0 / a * 100}%;top:${y0 * 100}%;width:${(x1 - x0) / a * 100}%;height:${(y1 - y0) * 100}%"><span>${i + 1}</span></button>`; }).join('')}
     </div><button class="btn ghost wide" data-act="vc-reset">Choose a different video</button></section>`;
   if (vc.step === 'report') return head + reportView();
+  if (T) return head + `${vc.err ? `<p class="card note warn">${esc(vc.err)}</p>` : ''}
+  <section class="card"><h2>${esc(tech.name)}</h2>
+    <p class="muted small">Throw ${T.type === 'punch' ? '5 to 10' : '4 to 8'} ${esc(T.many)} on a bag, pads or in the air, with a short pause between each. Video check looks only for this move's common mistakes.</p>
+    <label>Your stance<select data-vc="stance"><option value="orthodox" ${vc.stance === 'orthodox' ? 'selected' : ''}>Orthodox (left foot forward)</option>
+      <option value="southpaw" ${vc.stance === 'southpaw' ? 'selected' : ''}>Southpaw (right foot forward)</option></select></label>
+    <label class="btn primary wide vc-file">🎥 Choose or record a video<input type="file" accept="video/*" data-vc="file" hidden></label>
+    <p class="muted small center">Your video stays on your phone. Nothing is uploaded.</p></section>
+  <section class="card"><h2>For the best results</h2><ul>
+    <li>Film from the side, so the camera sees your ${T.type === 'punch' || T.type === 'elbow' ? 'arms' : 'whole leg'} move across the picture, not toward it.</li>
+    <li>Get your whole body in the shot, head to feet, and prop the phone up so it stays still.</li>
+    <li>If someone holds pads, stand so they don't block you from the camera.</li>
+    <li>${T.bent ? `Bent-arm punches are harder for the tracker to see than straight ones, so this check is more basic.` : 'Keep the clip short: 10 to 30 seconds.'}</li>
+  </ul></section>
+  <a class="btn ghost wide" href="#/video">Check a whole session instead</a>`;
   return head + `${vc.err ? `<p class="card note warn">${esc(vc.err)}</p>` : ''}
   <section class="card"><h2>Check a clip</h2>
     <label>What's in the video?<select data-vc="kind">${Object.entries(VC_KINDS).map(([k, l]) => `<option value="${k}" ${vc.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
@@ -780,7 +917,8 @@ function reportView() {
   ${Object.entries(groups).map(([area, ns]) => `<section class="card"><h2>${esc(area)}</h2><ul class="vc-notes">${ns.map(n =>
     `<li class="${n.good ? 'good' : n.good === null ? 'info' : 'fix'}"><b>${n.good ? '✓' : n.good === null ? 'i' : '!'}</b><div><p>${esc(n.text)}</p>${n.times.length ? `<div class="chips">${n.times.map(chip).join('')}</div>` : ''}</div></li>`).join('')}</ul></section>`).join('')
     || '<p class="card">Nothing stood out. Try a longer clip with more punches and kicks.</p>'}
-  ${r.drills.length ? `<section class="card"><h2>What to drill</h2><div class="picks">${r.drills.map(id => techById(id)).filter(Boolean)
+  ${vc.tech ? `<button class="btn wide" data-act="vc-drill" data-id="${vc.tech}">Back to the ${esc(VC_TECH[vc.tech].one)}</button>`
+    : r.drills.length ? `<section class="card"><h2>What to drill</h2><div class="picks">${r.drills.map(id => techById(id)).filter(Boolean)
     .map(t => `<button class="pick" data-act="vc-drill" data-id="${t.id}">${esc(t.name)}</button>`).join('')}</div></section>` : ''}
   <p class="muted small center">This is an automatic check from body tracking. It measures positions, not timing or power, and the camera angle can fool it. A coach's eye still beats it.</p>
   <button class="btn wide" data-act="vc-reset">Check another video</button>`;

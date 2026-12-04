@@ -1,4 +1,4 @@
-/* Built-in technique library and the 4-week program builder.
+/* Built-in technique library and the steps to learn each technique.
    Each technique: words (what people type to find it), what it is, key points,
    common mistakes, and drills in four kinds: solo, gear, partner, live. */
 
@@ -354,27 +354,30 @@ const VERSION_TEXT = {
     mistakes: ['Dropping the hands in the air', 'Jumping from too far away', 'Landing with straight legs'] },
 };
 
-/* ---------- 4-week program ---------- */
+/* ---------- Steps to learn a technique ---------- */
 
-// Each week has a title, goal and items built from the technique's drills.
-// who = the fighter name, used in the "study" step.
-function buildPlan(t, who) {
-  const tag = (kind, list, dose) => list.map(d => ({ kind, text: d, dose }));
-  const study = who ? `Watch 3 clips of ${who} doing it` : 'Watch 3 clips of a top fighter doing it';
-  return [
-    { title: 'Week 1: Learn the shape', goal: 'Slow, perfect reps. Speed comes later.', items: [
-      { kind: 'Study', text: study, dose: `Look for: ${t.keys[0].toLowerCase()}` },
-      ...tag('Solo', t.solo, '3 rounds × 2 min, slow'),
-      { kind: 'Check', text: 'Film one round and compare it to the key points', dose: 'Pick 1 thing to fix' } ] },
-    { title: 'Week 2: Add speed and power', goal: 'Same shape, now at full speed and on the move.', items: [
-      ...tag('Solo', t.solo, '3 rounds × 3 min, full speed'),
-      ...tag('Equipment', t.gear, '3 rounds × 3 min') ] },
-    { title: 'Week 3: With a partner', goal: 'Make it work on someone who moves and reacts.', items: [
-      ...tag('Partner', t.partner, '4 rounds × 3 min'),
-      ...tag('Equipment', t.gear.slice(0, 1), '2 rounds, hardest effort') ] },
-    { title: 'Week 4: Use it live', goal: 'Bring it into sparring or rolling, at a controlled pace.', items: [
-      ...tag('Partner', t.partner.slice(-1), '3 rounds × 3 min'),
-      ...tag('Live', t.live, '3 to 5 rounds'),
-      { kind: 'Check', text: 'Film a live round and count your attempts', dose: 'Compare with week 1' } ] },
-  ];
+// The phases of learning a move, in order, and what each one is for
+const STEP_PHASES = [
+  { id: 'study', title: 'Watch it', goal: 'See how the best do it before you try.' },
+  { id: 'learn', title: 'Learn the movement', goal: 'Slow, in front of a mirror. One point at a time until it feels natural.' },
+  { id: 'practise', title: 'Practise it', goal: 'Same shape, now at full speed, on equipment and with a partner.' },
+  { id: 'use', title: 'Use it', goal: 'Bring it into sparring or rolling, at a controlled pace.' },
+];
+
+// The steps for one technique, in order: {id, phase, text, dose?, video?}.
+// who = the fighter's name (adds a "watch them" step). Ids are fixed words, not positions, because
+// ticks are saved against them: change a step's text freely, but keep its id.
+// The video step shows only for moves Video check can judge (vcTechCheckable, in video.js).
+function buildSteps(t, who) {
+  const steps = [];
+  if (who) steps.push({ id: 'study', phase: 'study', text: `Watch 3 clips of ${who} doing it`, dose: `Look for: ${t.keys[0].toLowerCase()}` });
+  t.keys.forEach((k, i) => steps.push({ id: 'k' + i, phase: 'learn', text: k }));
+  if (t.solo[0]) steps.push({ id: 'solo', phase: 'practise', text: t.solo[0], dose: '3 rounds × 2 min, slow then full speed' });
+  if (t.gear[0]) steps.push({ id: 'gear', phase: 'practise', text: t.gear[0], dose: '3 rounds × 3 min' });
+  if (t.partner[0]) steps.push({ id: 'partner', phase: 'practise', text: t.partner[0], dose: '3 rounds × 3 min' });
+  if (typeof vcTechCheckable === 'function' && vcTechCheckable(t.id)) {
+    steps.push({ id: 'video', phase: 'practise', text: 'Film yourself and check it with Video check', dose: 'Fix the first thing it points out, then film again', video: true });
+  }
+  if (t.live[0]) steps.push({ id: 'live', phase: 'use', text: t.live[0], dose: '3 to 5 rounds' });
+  return steps;
 }

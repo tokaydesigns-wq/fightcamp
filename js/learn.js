@@ -1,5 +1,5 @@
 /* "Learn from a famous fighter": match what was typed to a fighter and a technique,
-   look the fighter up on Wikipedia, and build a 4-week program from the library. */
+   look the fighter up on Wikipedia, and show the steps to learn it from the library (buildSteps). */
 
 let learn = null; // the current search: {q, tech, fighter, name, wiki, style}
 
@@ -74,7 +74,7 @@ async function runLearn(q) {
 const EXAMPLES = ['Lomachenko footwork', 'Mayweather shoulder roll', 'Buakaw body kick', 'Khabib single leg', 'Marcelo Garcia guillotine', 'Tyson head movement'];
 
 function learnScreen() {
-  return `${banner('learn', 'Learn from a fighter', "Pick a fighter and a move. We'll build the drills.")}
+  return `${banner('learn', 'Learn from a fighter', "Pick a fighter and a move. We'll show you the steps.")}
   <form class="card" data-form="learn">
     <label for="lq">What do you want to learn, and from who?</label>
     <div class="search"><input id="lq" name="q" placeholder="e.g. Lomachenko footwork" value="${esc(learn ? learn.q : '')}" autocomplete="off" required>
@@ -88,8 +88,8 @@ function learnScreen() {
 
 function wikiCard(w, name) {
   if (w === 'loading') return `<div class="card fighter"><div class="ph skel"></div><div><h2>${esc(name)}</h2><p class="muted">Looking them up on Wikipedia…</p></div></div>`;
-  if (w === 'offline') return `<div class="card note">Couldn't reach Wikipedia (are you offline?). You can still start the program.</div>`;
-  if (!w || w === 'none') return name ? `<div class="card note">Couldn't find "${esc(name)}" on Wikipedia, but you can still build a program.</div>` : '';
+  if (w === 'offline') return `<div class="card note">Couldn't reach Wikipedia (are you offline?). You can still see the steps.</div>`;
+  if (!w || w === 'none') return name ? `<div class="card note">Couldn't find "${esc(name)}" on Wikipedia, but you can still see the steps.</div>` : '';
   return `<div class="card fighter">
     ${w.img ? `<img class="ph" src="${esc(w.img)}" alt="">` : '<div class="ph"></div>'}
     <div><h2>${esc(w.title)}</h2><p class="muted small">${esc(w.desc)}</p></div>
@@ -108,7 +108,7 @@ function learnResult() {
       ${how ? `<div class="how"><b>How ${esc(shortName(fighter))} does it</b><p>${esc(how)}</p></div>` : ''}
       ${moveDemo(tech.id)}
       <h3>Key points</h3><ol class="tech-keys">${tech.keys.map(k => `<li>${esc(k)}</li>`).join('')}</ol>
-      <button class="btn primary wide" data-act="prog-start">Start my 4-week program</button>
+      <button class="btn primary wide" data-act="prog-start">Show me the steps</button>
       <button class="btn ghost wide" data-act="learn-clear-tech">Pick a different technique</button></div>`;
   } else {
     // No technique recognised: offer the fighter's signature moves, or the closest style's list
@@ -121,24 +121,28 @@ function learnResult() {
       <div class="picks">${others.map(pickBtn).join('')}</div></div>`;
   }
   return `${wikiCard(learn.wiki, learn.name)}${body}
-    <p class="muted small center">Programs come from Ringcraft's built-in drill library. Fighter info comes from Wikipedia.</p>`;
+    <p class="muted small center">Steps and drills come from Ringcraft's built-in library. Fighter info comes from Wikipedia.</p>`;
 }
 
 const pickBtn = t => `<button class="pick" data-act="learn-pick" data-id="${t.id}">${esc(t.name)}</button>`;
 
+// A technique's steps, and how many are ticked
 function progStats(p) {
-  const total = buildPlan(techById(p.techId), p.fighter).reduce((n, w) => n + w.items.length, 0);
-  const done = Object.values(p.done).filter(Boolean).length;
-  return { total, done, pct: Math.round(done / total * 100) };
+  const steps = buildSteps(techById(p.techId), p.fighter);
+  const done = steps.filter(st => p.done[st.id]).length;
+  return { steps, total: steps.length, done, pct: Math.round(done / steps.length * 100), next: steps.find(st => !p.done[st.id]) };
 }
+
+// "The straight right (cross)" -> "straight right", for button text
+const shortTech = t => { const s = t.name.replace(/^the /i, '').replace(/\s*\(.*\)/, ''); return s[0].toLowerCase() + s.slice(1); };
 
 function myPrograms() {
   const progs = state.programs.filter(p => techById(p.techId));   // (skips any for a technique this version doesn't have)
   if (!progs.length) return '';
-  return `<section class="card"><h2>Your programs</h2><ul class="list">${progs.map(p => {
+  return `<section class="card"><h2>Your techniques</h2><ul class="list">${progs.map(p => {
     const s = progStats(p), t = techById(p.techId);
     return `<li><a class="prog-row" href="#/p/${p.id}"><span><b>${esc(t.name)}</b>
-      <span class="muted small">${p.fighter ? 'like ' + esc(p.fighter) + ' · ' : ''}${s.pct}% done</span></span>
+      <span class="muted small">${p.fighter ? 'like ' + esc(p.fighter) + ' · ' : ''}${s.done} of ${s.total} steps</span></span>
       <span class="bar mini"><i style="width:${s.pct}%"></i></span></a></li>`;
   }).join('')}</ul></section>`;
 }
@@ -149,35 +153,41 @@ function library() {
       <div class="picks">${TECHS.filter(t => t.style === id).map(pickBtn).join('')}</div>`).join('')}</details>`;
 }
 
+// One technique's page: what it is, the animation, and the steps to learn it, ticked off as you go
 function programScreen(id) {
   const p = state.programs.find(p => p.id === id);
-  if (!p || !techById(p.techId)) return `<p class="card">That program isn't here any more. <a href="#/learn">Back to Learn</a></p>`;
+  if (!p || !techById(p.techId)) return `<p class="card">That technique isn't in your list any more. <a href="#/learn">Back to Learn</a></p>`;
   const t = techById(p.techId), f = FIGHTERS.find(f => f.name === p.fighter);
   const how = f && f.how[t.id], s = progStats(p);
   const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${p.fighter || ''} ${t.name} technique`.trim());
-  const weeks = buildPlan(t, p.fighter).map((w, wi) => `<section class="card week">
-    <h2>${esc(w.title)}</h2><p class="muted">${esc(w.goal)}</p>
-    <ul class="checks">${w.items.map((it, ii) => {
-      const k = wi + '-' + ii;
-      return `<li><label><input type="checkbox" data-act="prog-tick" data-k="${k}" ${p.done[k] ? 'checked' : ''}>
-        <span><em>${esc(it.kind)}</em> ${esc(it.text)}<small>${esc(it.dose)}</small></span></label>${drillTimerBtn(it.dose)}</li>`;
-    }).join('')}</ul></section>`).join('');
+  let n = 0;
+  const phases = STEP_PHASES.map(ph => {
+    const list = s.steps.filter(st => st.phase === ph.id);
+    if (!list.length) return '';
+    return `<section class="card steps"><h2>${esc(ph.title)}</h2><p class="muted small">${esc(ph.goal)}</p>
+    <ul class="checks step-list">${list.map(st => `<li class="${p.done[st.id] ? 'done' : ''}"><label>
+        <input type="checkbox" data-act="prog-tick" data-k="${st.id}" ${p.done[st.id] ? 'checked' : ''}>
+        <span><em class="step-n">${++n}</em> ${esc(st.text)}${st.dose ? `<small>${esc(st.dose)}</small>` : ''}</span></label>${st.dose ? drillTimerBtn(st.dose) : ''}
+        ${st.id === 'study' ? `<a class="btn step-go" href="${yt}" target="_blank" rel="noopener">▶ Find clips on YouTube</a>` : ''}
+        ${st.video ? `<a class="btn primary step-go" href="#/video/${t.id}">🎥 Check my ${esc(shortTech(t))} on video</a>` : ''}</li>`).join('')}</ul></section>`;
+  }).join('');
 
   return `<a class="back" href="#/learn">‹ Learn</a>
   <header class="card prog-head">
     ${p.wiki && p.wiki.img ? `<img class="ph" src="${esc(p.wiki.img)}" alt="">` : ''}
-    <div><p class="eyebrow">4-week program</p><h1>${esc(t.name)}</h1>
+    <div><p class="eyebrow">Steps to learn it</p><h1>${esc(t.name)}</h1>
     ${p.fighter ? `<p class="muted">like ${esc(p.fighter)}</p>` : ''}</div>
-    <div class="meter wide"><div class="meter-top"><span>Progress</span><span><b>${s.done}</b> / ${s.total} drills</span></div>
-    <div class="bar"><i style="width:${s.pct}%"></i></div></div></header>
+    <div class="meter wide"><div class="meter-top"><span>Progress</span><span><b>${s.done}</b> of ${s.total} steps</span></div>
+    <div class="bar"><i style="width:${s.pct}%"></i></div>
+    <p class="muted small step-next">${s.next ? `Next: ${esc(s.next.text)}` : 'All steps done. Keep it sharp in sparring.'}</p></div></header>
   <section class="card"><h2>How it's done</h2><p>${esc(t.what)}</p>
     ${moveDemo(t.id)}
     ${how ? `<div class="how"><b>How ${esc(shortName(f))} does it</b><p>${esc(how)}</p></div>` : ''}
     <h3>Key points</h3><ol class="tech-keys">${t.keys.map(k => `<li>${esc(k)}</li>`).join('')}</ol>
     <h3>Common mistakes</h3><ul class="tech-mistakes">${t.mistakes.map(k => `<li>${esc(k)}</li>`).join('')}</ul>
     <a class="btn wide" href="${yt}" target="_blank" rel="noopener">▶ Find videos on YouTube</a></section>
-  ${weeks}
-  <button class="btn ghost wide danger" data-act="prog-del" data-id="${p.id}">Delete this program</button>`;
+  ${phases}
+  <button class="btn ghost wide danger" data-act="prog-del" data-id="${p.id}">Remove from my techniques</button>`;
 }
 
 /* ---------- Clicks for this screen ---------- */
@@ -193,19 +203,21 @@ function learnAct(act, el) {
     }
     case 'learn-clear-tech': learn.tech = null; render(); return true;
     case 'prog-start': {
+      // Open the one already in your list for this technique and fighter, or add it
       const w = learn.wiki && typeof learn.wiki === 'object' ? { title: learn.wiki.title, img: learn.wiki.img } : null;
-      const p = { id: uid(), techId: learn.tech.id, fighter: learn.name || '', wiki: w, started: ymd(), done: {} };
-      state.programs.unshift(p); save();
+      let p = state.programs.find(p => p.techId === learn.tech.id && (p.fighter || '') === (learn.name || ''));
+      if (!p) { p = { id: uid(), techId: learn.tech.id, fighter: learn.name || '', wiki: w, started: ymd(), done: {} }; state.programs.unshift(p); save(); }
       learn = null;
       location.hash = '#/p/' + p.id; return true;
     }
     case 'prog-tick': {
       const p = state.programs.find(p => p.id === location.hash.split('/')[2]);
-      p.done[el.dataset.k] = el.checked; save();
+      if (el.checked) p.done[el.dataset.k] = true; else delete p.done[el.dataset.k];
+      save();
       const y = scrollY; render(); scrollTo(0, y); return true;
     }
     case 'prog-del':
-      if (confirm('Delete this program and its ticks?')) {
+      if (confirm('Remove this technique and its ticks from your list?')) {
         state.programs = state.programs.filter(p => p.id !== el.dataset.id); save();
         location.hash = '#/learn';
       }

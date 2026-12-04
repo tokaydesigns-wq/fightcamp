@@ -43,7 +43,7 @@ pull request a night. It never merges. The owner adds ideas under Inbox and merg
 | `js/vendor/` | three.js 0.187.0 (MIT, `LICENSE.three.txt`). `three.core.js` is the minified core, renamed because the module imports that name |
 | `js/art.js` | Artwork in SVG: `picto()` pictogram fighter drawn from the 2D poses in moves.js, `ART` banner scenes, `banner()` screen headers, `ICONS`/`icon()` for stat tiles, `emptyState()` |
 | `js/timer.js` | Round timer (`#/timer/R-WORK-REST`): bell via Web Audio, 10-second warning, vibration, screen wake lock, `drillTimerBtn` for drill doses |
-| `js/video.js` | Video check (`#/video`): MediaPipe pose tracking on the phone (`js/vendor/mediapipe`, loaded on first use), "which one is you?", play-through frame sampling, `measure`/`findStrikes`/`buildReport` rules that turn joints into notes |
+| `js/video.js` | Video check (`#/video`): MediaPipe pose tracking on the phone (`js/vendor/mediapipe`, loaded on first use), "which one is you?", play-through frame sampling, `measure`/`findStrikes`/`buildReport` rules that turn joints into notes. `#/video/<technique>` checks one move: `VC_TECH` lists the moves it can judge (strikes only), `techNotes` holds their rules, `findElbows` finds elbow strikes; tested on the owner's technique clips and the labelled gym clips in `Test videos` |
 | `js/ui.js` | Router, Home/Train/Food/Camp screens, click/input/submit handlers. Must load last. |
 | `sw.js` | Offline cache. Bump `CACHE` (`fightcamp-vN`) on every release **and set `APP_VERSION` in core.js to the same N** (shown on Home so the owner can see which version they have); add new files to `SHELL`. |
 

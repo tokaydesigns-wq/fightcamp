@@ -19,10 +19,6 @@ with its own version bump. Each new saved field needs a default in `loadState()`
 and restore, and must work at 375px in light and dark mode. All of it stays on the phone, so
 `privacy.html` doesn't change.
 
-- [ ] `[feature]` **One-tap usual sessions.** On Train, let the owner save a session as a "usual" one
-  (type, minutes, rounds, effort, and a short name like "Tuesday Muay Thai"). Show the usuals as buttons
-  above the log form; one tap logs it for today with a toast and an Undo. Manage them (rename, delete) in a
-  small list. Up to about 8.
 - [ ] `[feature]` **Water tracker.** On the Food screen, a "Water today" card: tap +1 glass (250 ml), with a
   minus to fix mistakes, and a daily target (default 8 glasses, editable with the other food targets).
   Shown with the existing `meter`. Saved per day. Keep the advice plain: no water-cutting advice (see
@@ -38,7 +34,7 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
 
 ## In review
 
-- (nothing waiting)
+- [ ] `[feature]` One-tap usual sessions on Train (v44): save a session as a usual, log it with one tap, Undo, rename/delete. PR title: "One-tap usual sessions (v44)"
 
 ## Needs the owner
 

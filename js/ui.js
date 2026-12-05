@@ -202,6 +202,7 @@ function trainScreen() {
   const avg = Math.round(weeks.slice(0, 7).reduce((t, w) => t + w.mins, 0) / 7);
   const list = [...state.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 50);
   return `${banner('train', 'Training', 'Log it, track it, get better.', '<a class="btn" href="#/timer">⏱ Round timer</a> <a class="btn" href="#/video">🎥 Video check</a>')}
+  ${usualsCard()}
   <form class="card" data-form="session"><h2>Log a session</h2>
     <div class="grid2">
       <label>Date<input type="date" name="date" value="${ymd()}" max="${ymd()}" required></label>
@@ -213,7 +214,8 @@ function trainScreen() {
     <div class="scale muted small"><span>Easy</span><span>All-out</span></div>
     <label>Notes<textarea name="notes" rows="2" placeholder="What did you work on?"></textarea></label>
     ${sparNotes()}
-    <button class="btn primary wide">Save session</button></form>
+    <button class="btn primary wide">Save session</button>
+    ${state.usuals.length < MAX_USUALS ? '<button type="button" class="btn wide" data-act="usual-save">★ Save this as a usual session</button>' : ''}</form>
   <section class="card"><h2>Last 8 weeks</h2>
     ${barChart(weeks.map(w => w.mins), weeks.map(w => shortDate(w.start)), 'Minutes trained each week')}
     <p class="muted small">Minutes trained each week (week starting)</p>
@@ -221,6 +223,20 @@ function trainScreen() {
   ${goalCard()}${bestsCard()}${badgesCard()}
   <section class="card"><h2>History</h2>
     ${list.length ? `<ul class="list">${list.map(sessionRow).join('')}</ul>` : emptyState('No sessions yet. Log your first one above.')}</section>`;
+}
+
+// "Usual" sessions: saved once, logged for today with one tap (with Undo). Managed in a small list.
+function usualsCard() {
+  const u = state.usuals;
+  if (!u.length) return '';
+  return `<section class="card"><h2>Your usual sessions</h2>
+    <div class="chips">${u.map(x => `<button class="chip" data-act="usual-log" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>
+    <p class="muted small">Tap one to log it for today.</p>
+    <details class="usual-manage"><summary class="small">Rename or delete</summary>
+      <ul class="list">${u.map(x => `<li class="row"><div><b>${esc(x.name)}</b>
+        <p class="small muted">${esc(typeLabel(x.type))} · ${esc(x.mins)} min${x.rounds ? ` · ${esc(x.rounds)} rounds` : ''} · effort ${esc(x.rpe)}/10</p></div>
+        <span class="usual-btns"><button class="btn" data-act="usual-rename" data-id="${esc(x.id)}">Rename</button>
+        <button class="x" data-act="usual-del" data-id="${esc(x.id)}" aria-label="Delete ${esc(x.name)}">×</button></span></li>`).join('')}</ul></details></section>`;
 }
 
 function sessionRow(s) {
@@ -408,6 +424,38 @@ document.addEventListener('click', e => {
     case 'session-del':
       if (confirm('Delete this session?')) { state.sessions = state.sessions.filter(s => s.id !== el.dataset.id); save(); render(); }
       break;
+    case 'usual-save': {
+      const f = Object.fromEntries(new FormData(el.closest('form')));
+      if (state.usuals.length >= MAX_USUALS) { toast(`You can save up to ${MAX_USUALS} usual sessions`); break; }
+      const name = (prompt('Name this usual session', `${typeLabel(f.type)} ${f.mins || 60} min`) || '').trim().slice(0, 40);
+      if (!name) break;
+      state.usuals.push({ id: uid(), name, type: f.type, mins: Math.min(600, Math.max(1, Math.round(+f.mins) || 60)),
+        rounds: Math.min(99, Math.max(0, Math.round(+f.rounds) || 0)), rpe: Math.min(10, Math.max(1, Math.round(+f.rpe) || 6)) });
+      save(); render(); toast('Saved. Find it at the top of Train');
+      break;
+    }
+    case 'usual-log': {
+      const u = state.usuals.find(x => x.id === el.dataset.id);
+      if (!u) break;
+      const s = { id: uid(), date: ymd(), type: u.type, mins: u.mins, rounds: u.rounds, rpe: u.rpe, notes: '' };
+      state.sessions.push(s); save(); render();
+      toast(`Logged: ${u.name}`, () => { state.sessions = state.sessions.filter(x => x.id !== s.id); save(); render(); });
+      break;
+    }
+    case 'usual-rename': {
+      const u = state.usuals.find(x => x.id === el.dataset.id);
+      const name = u && (prompt('New name', u.name) || '').trim().slice(0, 40);
+      if (name) { u.name = name; save(); render(); document.querySelector('.usual-manage')?.setAttribute('open', ''); }
+      break;
+    }
+    case 'usual-del': {
+      const u = state.usuals.find(x => x.id === el.dataset.id);
+      if (u && confirm(`Delete "${u.name}"? Sessions you already logged stay.`)) {
+        state.usuals = state.usuals.filter(x => x !== u); save(); render();
+        if (state.usuals.length) document.querySelector('.usual-manage')?.setAttribute('open', '');
+      }
+      break;
+    }
     case 'meal-del': state.meals = state.meals.filter(m => m.id !== el.dataset.id); save(); render(); break;
     case 'meal-again': {
       const m = recentMeals()[+el.dataset.i];
@@ -492,9 +540,16 @@ document.addEventListener('submit', e => {
   save(); render();
 });
 
-function toast(msg) {
+// Optional undo: adds an Undo button and keeps the toast up a little longer
+function toast(msg, undo) {
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
+  if (undo) {
+    const b = document.createElement('button');
+    b.className = 'toast-undo'; b.textContent = 'Undo';
+    b.onclick = () => { t.remove(); undo(); };
+    t.append(b);
+  }
   document.body.append(t);
-  setTimeout(() => t.remove(), 2200);
+  setTimeout(() => t.remove(), undo ? 6000 : 2200);
 }

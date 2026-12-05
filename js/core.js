@@ -2,7 +2,7 @@
 
 // The app's version, shown on the Home screen. Keep it equal to the number in CACHE in sw.js
 // (bump both on every release).
-const APP_VERSION = 43;
+const APP_VERSION = 44;
 
 
 const KEY = 'fightcamp.v1';
@@ -42,6 +42,7 @@ const typeLabel = id => (SESSION_TYPES.find(t => t.id === id) || SESSION_TYPES.a
 /* ---------- Saved state ---------- */
 
 // Every field gets a default here so older saved data keeps working when new fields are added
+const MAX_USUALS = 8;
 function loadState() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* start fresh */ }
@@ -67,6 +68,10 @@ function loadState() {
       .map(x => ({ ...x, id: String(x.id || uid()), opponent: String(x.opponent ?? ''), method: FIGHT_METHODS[x.method] ? x.method : 'other', notes: String(x.notes ?? '') })),
     timer: Object.assign({ rounds: 3, work: 180, rest: 60 }, s.timer), // seconds
     weekGoal: Math.min(14, Math.max(0, Math.round(+s.weekGoal || 0))),   // sessions a week to aim for (0 = no goal)
+    // Saved "usual" sessions for one-tap logging on Train (up to 8): {id, name, type, mins, rounds, rpe}
+    usuals: (Array.isArray(s.usuals) ? s.usuals : []).filter(u => u && typeof u === 'object' && typeof u.name === 'string' && u.name.trim())
+      .slice(0, MAX_USUALS).map(u => ({ id: String(u.id || uid()), name: u.name.trim().slice(0, 40), type: SESSION_TYPES.some(t => t.id === u.type) ? u.type : SESSION_TYPES.at(-1).id,
+        mins: Math.min(600, Math.max(1, Math.round(+u.mins || 60))), rounds: Math.min(99, Math.max(0, Math.round(+u.rounds || 0))), rpe: Math.min(10, Math.max(1, Math.round(+u.rpe || 6))) })),
     southpaw: !!s.southpaw,      // technique animations shown mirrored, for left-handers
     installTipHidden: !!s.installTipHidden,   // the "add to your home screen" tip on Home was closed
   };

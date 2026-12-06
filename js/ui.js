@@ -260,7 +260,7 @@ function rollFoodDay() {
 function foodScreen() {
   rollFoodDay();
   const day = dayFood(foodDay), today = foodDay === ymd();
-  const recent = recentMeals();
+  const recent = recentMeals(), water = state.water[foodDay] || 0;
   const weights = [...state.weights].sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
   const last = weights.at(-1), weekAgo = weights.find(w => w.date >= addDays(ymd(), -7));
   const limit = state.camp && state.camp.limitKg;
@@ -269,6 +269,11 @@ function foodScreen() {
     <b>${today ? 'Today' : esc(niceDate(foodDay))}</b>
     <button class="btn" data-act="food-day" data-d="1" ${today ? 'disabled' : ''} aria-label="Next day">›</button></div>
   <section class="card">${meter('Calories', day.kcal, state.targets.kcal)}${meter('Protein', day.protein, state.targets.protein, 'g')}</section>
+  <section class="card"><h2>Water ${today ? 'today' : 'that day'}</h2>
+    ${meter('Glasses (250 ml each)', water, state.targets.water)}
+    <div class="water-row"><button class="btn" data-act="water" data-d="-1" ${water ? '' : 'disabled'} aria-label="Remove a glass">−</button>
+      <button class="btn primary" data-act="water" data-d="1">+ 1 glass</button></div>
+    <p class="muted small">${water ? (water * 0.25).toFixed(2).replace(/0$/, '') + ' litres so far. ' : ''}Just drinking enough through the day. This is not about cutting water: never do that without a doctor or coach.</p></section>
   <form class="card" data-form="meal"><h2>Add food</h2>
     <label>What did you eat?<input name="name" required placeholder="e.g. Chicken and rice" autocomplete="off"></label>
     <div class="grid2"><label>Calories<input type="number" name="kcal" inputmode="numeric" min="0" max="5000"></label>
@@ -292,6 +297,7 @@ function foodScreen() {
     <form data-form="targets"><div class="grid2">
       <label>Calories a day<input type="number" name="kcal" value="${state.targets.kcal}" min="800" max="8000" required></label>
       <label>Protein a day (g)<input type="number" name="protein" value="${state.targets.protein}" min="20" max="500" required></label></div>
+      <label>Water a day (glasses of 250 ml)<input type="number" name="water" value="${state.targets.water}" min="1" max="30" required></label>
       <label>Weight unit<select name="unit"><option value="kg" ${state.unit === 'kg' ? 'selected' : ''}>Kilograms (kg)</option>
         <option value="lb" ${state.unit === 'lb' ? 'selected' : ''}>Pounds (lb)</option></select></label>
       <p class="muted small">Not sure? A common starting point for fighters is about 2 g of protein per kg of body weight. A coach or dietitian can set your calories.</p>
@@ -415,6 +421,13 @@ document.addEventListener('click', e => {
       state.meals.push({ id: uid(), date: foodDay, name: m.name, kcal: m.kcal, protein: m.protein }); save(); render();
       break;
     }
+    case 'water': {
+      rollFoodDay();
+      const n = Math.min(40, Math.max(0, (state.water[foodDay] || 0) + +el.dataset.d));
+      if (n) state.water[foodDay] = n; else delete state.water[foodDay];
+      save(); render();
+      break;
+    }
     case 'food-day': foodDay = addDays(foodDay, +el.dataset.d); if (foodDay > ymd()) foodDay = ymd(); render(); break;
     case 'backup-save': backupSave(); break;
     case 'install-hide': state.installTipHidden = true; save(); render(); toast('You can find these steps under About'); break;
@@ -468,7 +481,7 @@ document.addEventListener('submit', e => {
       break;
     }
     case 'targets':
-      state.targets = { kcal: num(f.kcal), protein: num(f.protein) }; state.unit = f.unit;
+      state.targets = { kcal: num(f.kcal), protein: num(f.protein), water: Math.min(30, Math.max(1, Math.round(num(f.water)) || 8)) }; state.unit = f.unit;
       toast('Targets saved');
       break;
     case 'goal':

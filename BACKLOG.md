@@ -23,10 +23,6 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
   (type, minutes, rounds, effort, and a short name like "Tuesday Muay Thai"). Show the usuals as buttons
   above the log form; one tap logs it for today with a toast and an Undo. Manage them (rename, delete) in a
   small list. Up to about 8.
-- [ ] `[feature]` **Water tracker.** On the Food screen, a "Water today" card: tap +1 glass (250 ml), with a
-  minus to fix mistakes, and a daily target (default 8 glasses, editable with the other food targets).
-  Shown with the existing `meter`. Saved per day. Keep the advice plain: no water-cutting advice (see
-  the conservative weight-cut rule in CLAUDE.md).
 - [ ] `[feature]` **Favourite meals.** On the Food screen, a star on each recent meal and in the meal list;
   starred meals always show first for one-tap logging (above the recent ones), with the same calories and
   protein. Unstar to remove.
@@ -38,7 +34,7 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
 
 ## In review
 
-- (nothing waiting)
+- `[feature]` Water tracker: a "Water today" card on Food with +1 glass / minus and an editable daily target (this PR, v44). Note: "One-tap usual sessions" is also waiting in PR #48; both use v44, so whichever you merge second needs its version bumped to 45.
 
 ## Needs the owner
 

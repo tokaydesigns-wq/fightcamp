@@ -27,9 +27,6 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
   minus to fix mistakes, and a daily target (default 8 glasses, editable with the other food targets).
   Shown with the existing `meter`. Saved per day. Keep the advice plain: no water-cutting advice (see
   the conservative weight-cut rule in CLAUDE.md).
-- [ ] `[feature]` **Favourite meals.** On the Food screen, a star on each recent meal and in the meal list;
-  starred meals always show first for one-tap logging (above the recent ones), with the same calories and
-  protein. Unstar to remove.
 - [ ] `[feature]` **Light/dark switch.** A choice of Auto (follow the phone), Light or Dark, on the About
   screen. Today dark mode comes only from `@media (prefers-color-scheme: dark)` in styles.css, so add a
   `data-theme` on `<html>` that forces one or the other. Also check the `theme-color` meta tag, the 3D
@@ -38,7 +35,7 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
 
 ## In review
 
-- (nothing waiting)
+- [ ] `[feature]` **Favourite meals** — PR: "Favourite meals on Food (v44)"
 
 ## Needs the owner
 

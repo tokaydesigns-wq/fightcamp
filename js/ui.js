@@ -274,12 +274,15 @@ function foodScreen() {
     <div class="grid2"><label>Calories<input type="number" name="kcal" inputmode="numeric" min="0" max="5000"></label>
     <label>Protein (g)<input type="number" name="protein" inputmode="decimal" step="0.1" min="0" max="400"></label></div>
     <button class="btn primary wide">Add</button>
+    ${state.favMeals.length ? `<p class="muted small">Favourites (tap to add, ★ to remove):</p><div class="chips">${state.favMeals.map(m =>
+      `<span class="chip fav"><button type="button" class="chip-main" data-act="meal-fav-add" data-id="${esc(m.id)}">${esc(m.name)}</button><button type="button" class="chip-star on" data-act="meal-unstar" data-id="${esc(m.id)}" aria-label="Remove ${esc(m.name)} from favourites" title="Remove from favourites">★</button></span>`).join('')}</div>` : ''}
     ${recent.length ? `<p class="muted small">Eat it again:</p><div class="chips">${recent.map((m, i) =>
-      `<button type="button" class="chip" data-act="meal-again" data-i="${i}">${esc(m.name)}</button>`).join('')}</div>` : ''}</form>
+      `<span class="chip fav"><button type="button" class="chip-main" data-act="meal-again" data-i="${i}">${esc(m.name)}</button><button type="button" class="chip-star" data-act="meal-star" data-name="${esc(m.name)}" aria-label="Add ${esc(m.name)} to favourites" title="Add to favourites">☆</button></span>`).join('')}</div>` : ''}</form>
   <section class="card"><h2>${today ? 'Eaten today' : 'Eaten that day'}</h2>
     ${day.meals.length ? `<ul class="list">${day.meals.map(m => `<li class="row"><div><b>${esc(m.name)}</b>
       <p class="small muted">${+m.kcal || 0} kcal · ${+m.protein || 0} g protein</p></div>
-      <button class="x" data-act="meal-del" data-id="${esc(m.id)}" aria-label="Delete">×</button></li>`).join('')}</ul>`
+      <span class="row-btns"><button class="x star ${favIndex(m.name) >= 0 ? 'on' : ''}" data-act="${favIndex(m.name) >= 0 ? 'meal-unstar' : 'meal-star'}" data-name="${esc(m.name)}" aria-label="${favIndex(m.name) >= 0 ? 'Remove from favourites' : 'Add to favourites'}">${favIndex(m.name) >= 0 ? '★' : '☆'}</button>
+      <button class="x" data-act="meal-del" data-id="${esc(m.id)}" aria-label="Delete">×</button></span></li>`).join('')}</ul>`
       : emptyState('Nothing logged yet.')}</section>
   <section class="card"><h2>Weight</h2>
     <form class="inline" data-form="weight"><input type="number" name="w" aria-label="Today's weight" step="0.1" min="20" max="400" inputmode="decimal"
@@ -413,6 +416,27 @@ document.addEventListener('click', e => {
       const m = recentMeals()[+el.dataset.i];
       rollFoodDay();
       state.meals.push({ id: uid(), date: foodDay, name: m.name, kcal: m.kcal, protein: m.protein }); save(); render();
+      break;
+    }
+    case 'meal-fav-add': {
+      const m = state.favMeals.find(f => f.id === el.dataset.id);
+      if (!m) break;
+      rollFoodDay();
+      state.meals.push({ id: uid(), date: foodDay, name: m.name, kcal: m.kcal, protein: m.protein }); save(); render();
+      break;
+    }
+    case 'meal-star': {
+      // Uses the latest logged version of that meal's calories and protein
+      const name = el.dataset.name, m = [...state.meals].reverse().find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (!m || favIndex(name) >= 0) break;
+      if (state.favMeals.length >= MAX_FAV_MEALS) { toast('You can keep up to ' + MAX_FAV_MEALS + ' favourites. Remove one first.'); break; }
+      state.favMeals.push({ id: uid(), name: m.name, kcal: +m.kcal || 0, protein: +m.protein || 0 }); save(); render(); toast('Added to favourites');
+      break;
+    }
+    case 'meal-unstar': {
+      const i = el.dataset.id ? state.favMeals.findIndex(f => f.id === el.dataset.id) : favIndex(el.dataset.name);
+      if (i < 0) break;
+      state.favMeals.splice(i, 1); save(); render(); toast('Removed from favourites');
       break;
     }
     case 'food-day': foodDay = addDays(foodDay, +el.dataset.d); if (foodDay > ymd()) foodDay = ymd(); render(); break;

@@ -69,6 +69,9 @@ function loadState() {
     // Past fights: {id, date, opponent, result: win/loss/draw, method: ko/decision/sub/other, notes}
     fights: dated(s.fights).filter(x => ['win', 'loss', 'draw'].includes(x.result))
       .map(x => ({ ...x, id: String(x.id || uid()), opponent: String(x.opponent ?? ''), method: FIGHT_METHODS[x.method] ? x.method : 'other', notes: String(x.notes ?? '') })),
+    // Starred meals {id, name, kcal, protein}, shown first on Food for one-tap logging (up to MAX_FAV_MEALS)
+    favMeals: (Array.isArray(s.favMeals) ? s.favMeals : []).filter(x => x && typeof x === 'object' && String(x.name ?? '').trim())
+      .map(x => ({ id: String(x.id || uid()), name: String(x.name).trim(), kcal: +x.kcal || 0, protein: +x.protein || 0 })).slice(0, 12),
     timer: Object.assign({ rounds: 3, work: 180, rest: 60 }, s.timer), // seconds
     weekGoal: Math.min(14, Math.max(0, Math.round(+s.weekGoal || 0))),   // sessions a week to aim for (0 = no goal)
     // Saved "usual" sessions for one-tap logging on Train (up to 8): {id, name, type, mins, rounds, rpe}
@@ -169,9 +172,12 @@ function dayFood(date) {
   };
 }
 
-// Recent distinct meals, so a repeat meal is one tap
+const MAX_FAV_MEALS = 12;
+const favIndex = name => state.favMeals.findIndex(f => f.name.toLowerCase() === String(name).trim().toLowerCase());
+
+// Recent distinct meals, so a repeat meal is one tap (starred meals are shown separately, so skipped here)
 function recentMeals(n = 6) {
-  const seen = new Set(), out = [];
+  const seen = new Set(state.favMeals.map(f => f.name.toLowerCase())), out = [];
   for (const m of [...state.meals].reverse()) {
     const k = m.name.toLowerCase();
     if (!seen.has(k)) { seen.add(k); out.push(m); }

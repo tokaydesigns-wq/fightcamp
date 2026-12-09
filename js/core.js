@@ -54,7 +54,10 @@ function loadState() {
     sessions: dated(s.sessions).map(x => ({ ...x, id: String(x.id || uid()) })),   // {id, date, type, mins, rounds, rpe, notes}
     meals: dated(s.meals).map(x => ({ ...x, id: String(x.id || uid()), name: String(x.name ?? '') })),   // {id, date, name, kcal, protein}
     weights: dated(s.weights).filter(w => +w.kg > 0),   // {date, kg} one per day
-    targets: Object.assign({ kcal: 2500, protein: 160 }, s.targets),
+    targets: Object.assign({ kcal: 2500, protein: 160, water: 8 }, s.targets),
+    // Glasses of water (250 ml each) by day: { 'YYYY-MM-DD': glasses }
+    water: Object.fromEntries(Object.entries(s.water && typeof s.water === 'object' ? s.water : {})
+      .filter(([d, n]) => /^\d{4}-\d\d-\d\d$/.test(d) && +n > 0).map(([d, n]) => [d, Math.min(40, Math.round(+n))])),
     unit: s.unit === 'lb' ? 'lb' : 'kg',
     camp: s.camp && /^\d{4}-\d\d-\d\d$/.test(s.camp.date) ? s.camp : null,   // {date, opponent, cls, limitKg, start}
     // Techniques you're learning (still saved as "programs", so older data and backups load):

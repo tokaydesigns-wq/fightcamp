@@ -19,10 +19,6 @@ with its own version bump. Each new saved field needs a default in `loadState()`
 and restore, and must work at 375px in light and dark mode. All of it stays on the phone, so
 `privacy.html` doesn't change.
 
-- [ ] `[feature]` **Water tracker.** On the Food screen, a "Water today" card: tap +1 glass (250 ml), with a
-  minus to fix mistakes, and a daily target (default 8 glasses, editable with the other food targets).
-  Shown with the existing `meter`. Saved per day. Keep the advice plain: no water-cutting advice (see
-  the conservative weight-cut rule in CLAUDE.md).
 - [ ] `[feature]` **Favourite meals.** On the Food screen, a star on each recent meal and in the meal list;
   starred meals always show first for one-tap logging (above the recent ones), with the same calories and
   protein. Unstar to remove.
@@ -34,7 +30,6 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
 
 ## In review
 
-- [ ] `[feature]` One-tap usual sessions on Train (v44): save a session as a usual, log it with one tap, Undo, rename/delete. PR title: "One-tap usual sessions (v44)"
 
 ## Needs the owner
 

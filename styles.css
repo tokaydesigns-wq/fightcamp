@@ -400,3 +400,8 @@ button.back { border: 0; background: none; color: var(--accent); font: inherit; 
 .step-list li.done .step-n { background: var(--accent); color: var(--accent-ink); }
 .step-list .step-go { flex-basis: 100%; margin: 0 0 12px 34px; max-width: calc(100% - 34px); text-align: center; }
 .step-next { margin: 8px 0 0; overflow-wrap: anywhere; }
+
+.water-row { display: flex; gap: 10px; margin: 8px 0; }
+.water-row .btn { min-height: 46px; }
+.water-row .btn:first-child { width: 56px; padding: 0; font-size: 22px; }
+.water-row .btn.primary { flex: 1; }

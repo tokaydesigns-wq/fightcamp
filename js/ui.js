@@ -202,6 +202,7 @@ function trainScreen() {
   const avg = Math.round(weeks.slice(0, 7).reduce((t, w) => t + w.mins, 0) / 7);
   const list = [...state.sessions].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 50);
   return `${banner('train', 'Training', 'Log it, track it, get better.', '<a class="btn" href="#/timer">⏱ Round timer</a> <a class="btn" href="#/video">🎥 Video check</a>')}
+  ${usualsCard()}
   <form class="card" data-form="session"><h2>Log a session</h2>
     <div class="grid2">
       <label>Date<input type="date" name="date" value="${ymd()}" max="${ymd()}" required></label>
@@ -213,7 +214,8 @@ function trainScreen() {
     <div class="scale muted small"><span>Easy</span><span>All-out</span></div>
     <label>Notes<textarea name="notes" rows="2" placeholder="What did you work on?"></textarea></label>
     ${sparNotes()}
-    <button class="btn primary wide">Save session</button></form>
+    <button class="btn primary wide">Save session</button>
+    ${state.usuals.length < MAX_USUALS ? '<button type="button" class="btn wide" data-act="usual-save">★ Save this as a usual session</button>' : ''}</form>
   <section class="card"><h2>Last 8 weeks</h2>
     ${barChart(weeks.map(w => w.mins), weeks.map(w => shortDate(w.start)), 'Minutes trained each week')}
     <p class="muted small">Minutes trained each week (week starting)</p>
@@ -221,6 +223,20 @@ function trainScreen() {
   ${goalCard()}${bestsCard()}${badgesCard()}
   <section class="card"><h2>History</h2>
     ${list.length ? `<ul class="list">${list.map(sessionRow).join('')}</ul>` : emptyState('No sessions yet. Log your first one above.')}</section>`;
+}
+
+// "Usual" sessions: saved once, logged for today with one tap (with Undo). Managed in a small list.
+function usualsCard() {
+  const u = state.usuals;
+  if (!u.length) return '';
+  return `<section class="card"><h2>Your usual sessions</h2>
+    <div class="chips">${u.map(x => `<button class="chip" data-act="usual-log" data-id="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div>
+    <p class="muted small">Tap one to log it for today.</p>
+    <details class="usual-manage"><summary class="small">Rename or delete</summary>
+      <ul class="list">${u.map(x => `<li class="row"><div><b>${esc(x.name)}</b>
+        <p class="small muted">${esc(typeLabel(x.type))} · ${esc(x.mins)} min${x.rounds ? ` · ${esc(x.rounds)} rounds` : ''} · effort ${esc(x.rpe)}/10</p></div>
+        <span class="usual-btns"><button class="btn" data-act="usual-rename" data-id="${esc(x.id)}">Rename</button>
+        <button class="x" data-act="usual-del" data-id="${esc(x.id)}" aria-label="Delete ${esc(x.name)}">×</button></span></li>`).join('')}</ul></details></section>`;
 }
 
 function sessionRow(s) {
@@ -260,7 +276,7 @@ function rollFoodDay() {
 function foodScreen() {
   rollFoodDay();
   const day = dayFood(foodDay), today = foodDay === ymd();
-  const recent = recentMeals();
+  const recent = recentMeals(), water = state.water[foodDay] || 0;
   const weights = [...state.weights].sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
   const last = weights.at(-1), weekAgo = weights.find(w => w.date >= addDays(ymd(), -7));
   const limit = state.camp && state.camp.limitKg;
@@ -269,17 +285,25 @@ function foodScreen() {
     <b>${today ? 'Today' : esc(niceDate(foodDay))}</b>
     <button class="btn" data-act="food-day" data-d="1" ${today ? 'disabled' : ''} aria-label="Next day">›</button></div>
   <section class="card">${meter('Calories', day.kcal, state.targets.kcal)}${meter('Protein', day.protein, state.targets.protein, 'g')}</section>
+  <section class="card"><h2>Water ${today ? 'today' : 'that day'}</h2>
+    ${meter('Glasses (250 ml each)', water, state.targets.water)}
+    <div class="water-row"><button class="btn" data-act="water" data-d="-1" ${water ? '' : 'disabled'} aria-label="Remove a glass">−</button>
+      <button class="btn primary" data-act="water" data-d="1">+ 1 glass</button></div>
+    <p class="muted small">${water ? (water * 0.25).toFixed(2).replace(/0$/, '') + ' litres so far. ' : ''}Just drinking enough through the day. This is not about cutting water: never do that without a doctor or coach.</p></section>
   <form class="card" data-form="meal"><h2>Add food</h2>
     <label>What did you eat?<input name="name" required placeholder="e.g. Chicken and rice" autocomplete="off"></label>
     <div class="grid2"><label>Calories<input type="number" name="kcal" inputmode="numeric" min="0" max="5000"></label>
     <label>Protein (g)<input type="number" name="protein" inputmode="decimal" step="0.1" min="0" max="400"></label></div>
     <button class="btn primary wide">Add</button>
+    ${state.favMeals.length ? `<p class="muted small">Favourites (tap to add, ★ to remove):</p><div class="chips">${state.favMeals.map(m =>
+      `<span class="chip fav"><button type="button" class="chip-main" data-act="meal-fav-add" data-id="${esc(m.id)}">${esc(m.name)}</button><button type="button" class="chip-star on" data-act="meal-unstar" data-id="${esc(m.id)}" aria-label="Remove ${esc(m.name)} from favourites" title="Remove from favourites">★</button></span>`).join('')}</div>` : ''}
     ${recent.length ? `<p class="muted small">Eat it again:</p><div class="chips">${recent.map((m, i) =>
-      `<button type="button" class="chip" data-act="meal-again" data-i="${i}">${esc(m.name)}</button>`).join('')}</div>` : ''}</form>
+      `<span class="chip fav"><button type="button" class="chip-main" data-act="meal-again" data-i="${i}">${esc(m.name)}</button><button type="button" class="chip-star" data-act="meal-star" data-name="${esc(m.name)}" aria-label="Add ${esc(m.name)} to favourites" title="Add to favourites">☆</button></span>`).join('')}</div>` : ''}</form>
   <section class="card"><h2>${today ? 'Eaten today' : 'Eaten that day'}</h2>
     ${day.meals.length ? `<ul class="list">${day.meals.map(m => `<li class="row"><div><b>${esc(m.name)}</b>
       <p class="small muted">${+m.kcal || 0} kcal · ${+m.protein || 0} g protein</p></div>
-      <button class="x" data-act="meal-del" data-id="${esc(m.id)}" aria-label="Delete">×</button></li>`).join('')}</ul>`
+      <span class="row-btns"><button class="x star ${favIndex(m.name) >= 0 ? 'on' : ''}" data-act="${favIndex(m.name) >= 0 ? 'meal-unstar' : 'meal-star'}" data-name="${esc(m.name)}" aria-label="${favIndex(m.name) >= 0 ? 'Remove from favourites' : 'Add to favourites'}">${favIndex(m.name) >= 0 ? '★' : '☆'}</button>
+      <button class="x" data-act="meal-del" data-id="${esc(m.id)}" aria-label="Delete">×</button></span></li>`).join('')}</ul>`
       : emptyState('Nothing logged yet.')}</section>
   <section class="card"><h2>Weight</h2>
     <form class="inline" data-form="weight"><input type="number" name="w" aria-label="Today's weight" step="0.1" min="20" max="400" inputmode="decimal"
@@ -292,6 +316,7 @@ function foodScreen() {
     <form data-form="targets"><div class="grid2">
       <label>Calories a day<input type="number" name="kcal" value="${state.targets.kcal}" min="800" max="8000" required></label>
       <label>Protein a day (g)<input type="number" name="protein" value="${state.targets.protein}" min="20" max="500" required></label></div>
+      <label>Water a day (glasses of 250 ml)<input type="number" name="water" value="${state.targets.water}" min="1" max="30" required></label>
       <label>Weight unit<select name="unit"><option value="kg" ${state.unit === 'kg' ? 'selected' : ''}>Kilograms (kg)</option>
         <option value="lb" ${state.unit === 'lb' ? 'selected' : ''}>Pounds (lb)</option></select></label>
       <p class="muted small">Not sure? A common starting point for fighters is about 2 g of protein per kg of body weight. A coach or dietitian can set your calories.</p>
@@ -408,11 +433,71 @@ document.addEventListener('click', e => {
     case 'session-del':
       if (confirm('Delete this session?')) { state.sessions = state.sessions.filter(s => s.id !== el.dataset.id); save(); render(); }
       break;
+    case 'usual-save': {
+      const f = Object.fromEntries(new FormData(el.closest('form')));
+      if (state.usuals.length >= MAX_USUALS) { toast(`You can save up to ${MAX_USUALS} usual sessions`); break; }
+      const name = (prompt('Name this usual session', `${typeLabel(f.type)} ${f.mins || 60} min`) || '').trim().slice(0, 40);
+      if (!name) break;
+      state.usuals.push({ id: uid(), name, type: f.type, mins: Math.min(600, Math.max(1, Math.round(+f.mins) || 60)),
+        rounds: Math.min(99, Math.max(0, Math.round(+f.rounds) || 0)), rpe: Math.min(10, Math.max(1, Math.round(+f.rpe) || 6)) });
+      save(); render(); toast('Saved. Find it at the top of Train');
+      break;
+    }
+    case 'usual-log': {
+      const u = state.usuals.find(x => x.id === el.dataset.id);
+      if (!u) break;
+      const s = { id: uid(), date: ymd(), type: u.type, mins: u.mins, rounds: u.rounds, rpe: u.rpe, notes: '' };
+      state.sessions.push(s); save(); render();
+      toast(`Logged: ${u.name}`, () => { state.sessions = state.sessions.filter(x => x.id !== s.id); save(); render(); });
+      break;
+    }
+    case 'usual-rename': {
+      const u = state.usuals.find(x => x.id === el.dataset.id);
+      const name = u && (prompt('New name', u.name) || '').trim().slice(0, 40);
+      if (name) { u.name = name; save(); render(); document.querySelector('.usual-manage')?.setAttribute('open', ''); }
+      break;
+    }
+    case 'usual-del': {
+      const u = state.usuals.find(x => x.id === el.dataset.id);
+      if (u && confirm(`Delete "${u.name}"? Sessions you already logged stay.`)) {
+        state.usuals = state.usuals.filter(x => x !== u); save(); render();
+        if (state.usuals.length) document.querySelector('.usual-manage')?.setAttribute('open', '');
+      }
+      break;
+    }
     case 'meal-del': state.meals = state.meals.filter(m => m.id !== el.dataset.id); save(); render(); break;
     case 'meal-again': {
       const m = recentMeals()[+el.dataset.i];
       rollFoodDay();
       state.meals.push({ id: uid(), date: foodDay, name: m.name, kcal: m.kcal, protein: m.protein }); save(); render();
+      break;
+    }
+    case 'water': {
+      rollFoodDay();
+      const n = Math.min(40, Math.max(0, (state.water[foodDay] || 0) + +el.dataset.d));
+      if (n) state.water[foodDay] = n; else delete state.water[foodDay];
+      save(); render();
+      break;
+    }
+    case 'meal-fav-add': {
+      const m = state.favMeals.find(f => f.id === el.dataset.id);
+      if (!m) break;
+      rollFoodDay();
+      state.meals.push({ id: uid(), date: foodDay, name: m.name, kcal: m.kcal, protein: m.protein }); save(); render();
+      break;
+    }
+    case 'meal-star': {
+      // Uses the latest logged version of that meal's calories and protein
+      const name = el.dataset.name, m = [...state.meals].reverse().find(x => x.name.toLowerCase() === name.toLowerCase());
+      if (!m || favIndex(name) >= 0) break;
+      if (state.favMeals.length >= MAX_FAV_MEALS) { toast('You can keep up to ' + MAX_FAV_MEALS + ' favourites. Remove one first.'); break; }
+      state.favMeals.push({ id: uid(), name: m.name, kcal: +m.kcal || 0, protein: +m.protein || 0 }); save(); render(); toast('Added to favourites');
+      break;
+    }
+    case 'meal-unstar': {
+      const i = el.dataset.id ? state.favMeals.findIndex(f => f.id === el.dataset.id) : favIndex(el.dataset.name);
+      if (i < 0) break;
+      state.favMeals.splice(i, 1); save(); render(); toast('Removed from favourites');
       break;
     }
     case 'food-day': foodDay = addDays(foodDay, +el.dataset.d); if (foodDay > ymd()) foodDay = ymd(); render(); break;
@@ -468,7 +553,7 @@ document.addEventListener('submit', e => {
       break;
     }
     case 'targets':
-      state.targets = { kcal: num(f.kcal), protein: num(f.protein) }; state.unit = f.unit;
+      state.targets = { kcal: num(f.kcal), protein: num(f.protein), water: Math.min(30, Math.max(1, Math.round(num(f.water)) || 8)) }; state.unit = f.unit;
       toast('Targets saved');
       break;
     case 'goal':
@@ -492,9 +577,17 @@ document.addEventListener('submit', e => {
   save(); render();
 });
 
-function toast(msg) {
+// Optional undo: adds an Undo button and keeps the toast up a little longer
+function toast(msg, undo) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());   // a new message replaces the last one
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
+  if (undo) {
+    const b = document.createElement('button');
+    b.className = 'toast-undo'; b.textContent = 'Undo';
+    b.onclick = () => { t.remove(); undo(); };
+    t.append(b);
+  }
   document.body.append(t);
-  setTimeout(() => t.remove(), 2200);
+  setTimeout(() => t.remove(), undo ? 6000 : 2200);
 }

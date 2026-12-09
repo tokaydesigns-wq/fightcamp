@@ -2,7 +2,7 @@
 
 // The app's version, shown on the Home screen. Keep it equal to the number in CACHE in sw.js
 // (bump both on every release).
-const APP_VERSION = 43;
+const APP_VERSION = 44;
 
 
 const KEY = 'fightcamp.v1';
@@ -42,6 +42,7 @@ const typeLabel = id => (SESSION_TYPES.find(t => t.id === id) || SESSION_TYPES.a
 /* ---------- Saved state ---------- */
 
 // Every field gets a default here so older saved data keeps working when new fields are added
+const MAX_USUALS = 8;
 function loadState() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* start fresh */ }
@@ -53,7 +54,10 @@ function loadState() {
     sessions: dated(s.sessions).map(x => ({ ...x, id: String(x.id || uid()) })),   // {id, date, type, mins, rounds, rpe, notes}
     meals: dated(s.meals).map(x => ({ ...x, id: String(x.id || uid()), name: String(x.name ?? '') })),   // {id, date, name, kcal, protein}
     weights: dated(s.weights).filter(w => +w.kg > 0),   // {date, kg} one per day
-    targets: Object.assign({ kcal: 2500, protein: 160 }, s.targets),
+    targets: Object.assign({ kcal: 2500, protein: 160, water: 8 }, s.targets),
+    // Glasses of water (250 ml each) by day: { 'YYYY-MM-DD': glasses }
+    water: Object.fromEntries(Object.entries(s.water && typeof s.water === 'object' ? s.water : {})
+      .filter(([d, n]) => /^\d{4}-\d\d-\d\d$/.test(d) && +n > 0).map(([d, n]) => [d, Math.min(40, Math.round(+n))])),
     unit: s.unit === 'lb' ? 'lb' : 'kg',
     camp: s.camp && /^\d{4}-\d\d-\d\d$/.test(s.camp.date) ? s.camp : null,   // {date, opponent, cls, limitKg, start}
     // Techniques you're learning (still saved as "programs", so older data and backups load):
@@ -65,8 +69,15 @@ function loadState() {
     // Past fights: {id, date, opponent, result: win/loss/draw, method: ko/decision/sub/other, notes}
     fights: dated(s.fights).filter(x => ['win', 'loss', 'draw'].includes(x.result))
       .map(x => ({ ...x, id: String(x.id || uid()), opponent: String(x.opponent ?? ''), method: FIGHT_METHODS[x.method] ? x.method : 'other', notes: String(x.notes ?? '') })),
+    // Starred meals {id, name, kcal, protein}, shown first on Food for one-tap logging (up to MAX_FAV_MEALS)
+    favMeals: (Array.isArray(s.favMeals) ? s.favMeals : []).filter(x => x && typeof x === 'object' && String(x.name ?? '').trim())
+      .map(x => ({ id: String(x.id || uid()), name: String(x.name).trim(), kcal: +x.kcal || 0, protein: +x.protein || 0 })).slice(0, 12),
     timer: Object.assign({ rounds: 3, work: 180, rest: 60 }, s.timer), // seconds
     weekGoal: Math.min(14, Math.max(0, Math.round(+s.weekGoal || 0))),   // sessions a week to aim for (0 = no goal)
+    // Saved "usual" sessions for one-tap logging on Train (up to 8): {id, name, type, mins, rounds, rpe}
+    usuals: (Array.isArray(s.usuals) ? s.usuals : []).filter(u => u && typeof u === 'object' && typeof u.name === 'string' && u.name.trim())
+      .slice(0, MAX_USUALS).map(u => ({ id: String(u.id || uid()), name: u.name.trim().slice(0, 40), type: SESSION_TYPES.some(t => t.id === u.type) ? u.type : SESSION_TYPES.at(-1).id,
+        mins: Math.min(600, Math.max(1, Math.round(+u.mins || 60))), rounds: Math.min(99, Math.max(0, Math.round(+u.rounds || 0))), rpe: Math.min(10, Math.max(1, Math.round(+u.rpe || 6))) })),
     southpaw: !!s.southpaw,      // technique animations shown mirrored, for left-handers
     installTipHidden: !!s.installTipHidden,   // the "add to your home screen" tip on Home was closed
   };
@@ -161,9 +172,12 @@ function dayFood(date) {
   };
 }
 
-// Recent distinct meals, so a repeat meal is one tap
+const MAX_FAV_MEALS = 12;
+const favIndex = name => state.favMeals.findIndex(f => f.name.toLowerCase() === String(name).trim().toLowerCase());
+
+// Recent distinct meals, so a repeat meal is one tap (starred meals are shown separately, so skipped here)
 function recentMeals(n = 6) {
-  const seen = new Set(), out = [];
+  const seen = new Set(state.favMeals.map(f => f.name.toLowerCase())), out = [];
   for (const m of [...state.meals].reverse()) {
     const k = m.name.toLowerCase();
     if (!seen.has(k)) { seen.add(k); out.push(m); }

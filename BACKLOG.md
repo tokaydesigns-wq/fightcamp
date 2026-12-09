@@ -19,17 +19,6 @@ with its own version bump. Each new saved field needs a default in `loadState()`
 and restore, and must work at 375px in light and dark mode. All of it stays on the phone, so
 `privacy.html` doesn't change.
 
-- [ ] `[feature]` **One-tap usual sessions.** On Train, let the owner save a session as a "usual" one
-  (type, minutes, rounds, effort, and a short name like "Tuesday Muay Thai"). Show the usuals as buttons
-  above the log form; one tap logs it for today with a toast and an Undo. Manage them (rename, delete) in a
-  small list. Up to about 8.
-- [ ] `[feature]` **Water tracker.** On the Food screen, a "Water today" card: tap +1 glass (250 ml), with a
-  minus to fix mistakes, and a daily target (default 8 glasses, editable with the other food targets).
-  Shown with the existing `meter`. Saved per day. Keep the advice plain: no water-cutting advice (see
-  the conservative weight-cut rule in CLAUDE.md).
-- [ ] `[feature]` **Favourite meals.** On the Food screen, a star on each recent meal and in the meal list;
-  starred meals always show first for one-tap logging (above the recent ones), with the same calories and
-  protein. Unstar to remove.
 - [ ] `[feature]` **Light/dark switch.** A choice of Auto (follow the phone), Light or Dark, on the About
   screen. Today dark mode comes only from `@media (prefers-color-scheme: dark)` in styles.css, so add a
   `data-theme` on `<html>` that forces one or the other. Also check the `theme-color` meta tag, the 3D
@@ -38,7 +27,7 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
 
 ## In review
 
-- (nothing waiting)
+- [x] `[feature]` One-tap usual sessions, water tracker and favourite meals: built by the nightly helper as PRs #48, #49 and #50, combined into one version 44
 
 ## Needs the owner
 

@@ -117,6 +117,11 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; margin: 2px 0 0
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 99px;
   padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer;
 }
+.chip.fav { display: inline-flex; padding: 0; overflow: hidden; }
+.chip-main, .chip-star { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 36px; }
+.chip-main { padding: 7px 4px 7px 12px; }
+.chip-star { padding: 7px 12px 7px 8px; color: var(--muted); font-size: 16px; }
+.chip-star.on, .x.star.on { color: var(--accent); }
 .picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
 .pick {
   border: 1.5px solid var(--accent); background: transparent; color: var(--accent); border-radius: 12px;
@@ -125,7 +130,7 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; margin: 2px 0 0
 details > summary { cursor: pointer; font-weight: 700; list-style: none; }
 details > summary::-webkit-details-marker { display: none; }
 details.card > summary::after { content: '+'; float: right; color: var(--muted); }
-details.card[open] > summary::after { content: 'Ã¢â‚¬â€œ'; }
+details.card[open] > summary::after { content: '\2013'; }   /* an en dash, written as a code so it can't get garbled */
 
 /* Lists */
 .list { list-style: none; padding: 0; margin: 0; }
@@ -195,8 +200,13 @@ details.card[open] > summary::after { content: 'Ã¢â‚¬â€œ'; }
 .toast {
   position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%);
   background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 99px; font-weight: 600; font-size: 14px;
-  z-index: 9; animation: up .2s ease-out; white-space: nowrap;
+  z-index: 9; animation: up .2s ease-out; width: max-content; max-width: calc(100vw - 32px);
+  display: flex; align-items: center; justify-content: center; text-align: center;
 }
+.toast-undo { flex: none; margin-left: 14px; border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 8px 4px; }
+.usual-manage { margin-top: 8px; }
+.usual-btns { display: flex; align-items: center; gap: 4px; flex: none; }
+.usual-btns .btn { min-height: 36px; padding: 0 12px; font-size: 14px; }
 /* Home screen version label and the "new version is ready" bar */
 .banner .foot-links { text-align: center; font-size: 13px; margin: 18px 0 6px; }
 .foot-links a { color: var(--muted); }
@@ -396,3 +406,8 @@ button.back { border: 0; background: none; color: var(--accent); font: inherit; 
 .step-list li.done .step-n { background: var(--accent); color: var(--accent-ink); }
 .step-list .step-go { flex-basis: 100%; margin: 0 0 12px 34px; max-width: calc(100% - 34px); text-align: center; }
 .step-next { margin: 8px 0 0; overflow-wrap: anywhere; }
+
+.water-row { display: flex; gap: 10px; margin: 8px 0; }
+.water-row .btn { min-height: 46px; }
+.water-row .btn:first-child { width: 56px; padding: 0; font-size: 22px; }
+.water-row .btn.primary { flex: 1; }

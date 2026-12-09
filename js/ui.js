@@ -579,6 +579,7 @@ document.addEventListener('submit', e => {
 
 // Optional undo: adds an Undo button and keeps the toast up a little longer
 function toast(msg, undo) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());   // a new message replaces the last one
   const t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;
   if (undo) {

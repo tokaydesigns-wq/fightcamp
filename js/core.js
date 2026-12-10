@@ -2,7 +2,7 @@
 
 // The app's version, shown on the Home screen. Keep it equal to the number in CACHE in sw.js
 // (bump both on every release).
-const APP_VERSION = 44;
+const APP_VERSION = 45;
 
 
 const KEY = 'fightcamp.v1';
@@ -78,11 +78,22 @@ function loadState() {
     usuals: (Array.isArray(s.usuals) ? s.usuals : []).filter(u => u && typeof u === 'object' && typeof u.name === 'string' && u.name.trim())
       .slice(0, MAX_USUALS).map(u => ({ id: String(u.id || uid()), name: u.name.trim().slice(0, 40), type: SESSION_TYPES.some(t => t.id === u.type) ? u.type : SESSION_TYPES.at(-1).id,
         mins: Math.min(600, Math.max(1, Math.round(+u.mins || 60))), rounds: Math.min(99, Math.max(0, Math.round(+u.rounds || 0))), rpe: Math.min(10, Math.max(1, Math.round(+u.rpe || 6))) })),
+    theme: ['light', 'dark'].includes(s.theme) ? s.theme : 'auto',   // Auto follows the phone
     southpaw: !!s.southpaw,      // technique animations shown mirrored, for left-handers
     installTipHidden: !!s.installTipHidden,   // the "add to your home screen" tip on Home was closed
   };
 }
 let state = loadState();
+applyTheme();
+// Show the chosen look: sets data-theme on <html> (none = follow the phone) and the browser bar colour
+function applyTheme() {
+  const t = state.theme, root = document.documentElement;
+  if (t === 'light' || t === 'dark') root.dataset.theme = t; else delete root.dataset.theme;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.content = t === 'dark' ? '#0f1014' : '#d62839';
+}
+// True when the screen is showing the dark look (chosen, or Auto on a dark phone)
+function isDark() { return state.theme === 'dark' || (state.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches); }
 function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
 
 /* ---------- Weight units (stored in kg) ---------- */

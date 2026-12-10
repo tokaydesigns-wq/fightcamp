@@ -68,6 +68,10 @@ function installTip() {
 function aboutScreen() {
   return `<header class="page-head"><a class="back" href="#/home">‹ Home</a><h1>About Ringcraft</h1>
     <p class="muted">Version ${APP_VERSION}</p></header>
+  <section class="card"><h2>Look</h2>
+    <p class="muted small">Auto follows your phone's light or dark setting.</p>
+    <div class="chips" role="group" aria-label="Look">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([id, label]) =>
+      `<button class="chip${state.theme === id ? ' on' : ''}" data-act="theme" data-theme-id="${id}" aria-pressed="${state.theme === id}">${label}</button>`).join('')}</div></section>
   <section class="card"><h2>Add it to your home screen</h2>
     <p>Then Ringcraft opens like an app, full screen, and works without internet.</p>
     <p><b>iPhone or iPad:</b></p>${installSteps()}
@@ -430,6 +434,10 @@ document.addEventListener('click', e => {
   const act = el.dataset.act;
   if (learnAct(act, el)) return;
   switch (act) {
+    case 'theme':
+      state.theme = ['light', 'dark'].includes(el.dataset.themeId) ? el.dataset.themeId : 'auto';
+      save(); applyTheme(); render();
+      break;
     case 'session-del':
       if (confirm('Delete this session?')) { state.sessions = state.sessions.filter(s => s.id !== el.dataset.id); save(); render(); }
       break;

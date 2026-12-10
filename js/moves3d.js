@@ -530,7 +530,7 @@ function buildScene(T, canvas, hot, move) {
   }
 
   const mat = c => new T.MeshStandardMaterial({ color: c, roughness: .55 });
-  const wood = mat(0xd9b48c), joint = mat(0xb0845a), glove = mat(matchMedia('(prefers-color-scheme: dark)').matches ? 0x4a4a56 : 0x26262c), red = mat(0xd62839);
+  const wood = mat(0xd9b48c), joint = mat(0xb0845a), glove = mat(isDark() ? 0x4a4a56 : 0x26262c), red = mat(0xd62839);
   const add = m => { m.castShadow = true; scene.add(m); return m; };
   const cap = (r, len, m) => add(new T.Mesh(new T.CapsuleGeometry(r, len, 6, 14), m));
   const ball = (r, m) => add(new T.Mesh(new T.SphereGeometry(r, 20, 14), m));

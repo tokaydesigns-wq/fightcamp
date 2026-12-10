@@ -11,6 +11,14 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    /* Apply the saved Auto / Light / Dark choice before anything draws, so there's no flash */
+    try { var t = JSON.parse(localStorage.getItem('fightcamp.v1')).theme;
+      if (t === 'light' || t === 'dark') {
+        document.documentElement.dataset.theme = t;
+        document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#0f1014' : '#d62839';
+      } } catch (e) { /* Auto */ }
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>

@@ -7,12 +7,19 @@
   --r: 16px;
   color-scheme: light dark;
 }
+:root[data-theme="light"] { color-scheme: light; }
+/* Dark colours apply on "Auto" when the phone is dark, and always when Dark is chosen on About */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0f1014; --card: #1a1c22; --ink: #f1f1f4; --muted: #9c9ca8; --line: #2b2e36;
     --accent: #ff4d5e; --accent-ink: #1a0a0c; --soft: #3a1b20; --good: #4cc495; --warn: #f0a941; --warn-soft: #3a2a12;
     --shadow: none;
   }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1014; --card: #1a1c22; --ink: #f1f1f4; --muted: #9c9ca8; --line: #2b2e36;
+  --accent: #ff4d5e; --accent-ink: #1a0a0c; --soft: #3a1b20; --good: #4cc495; --warn: #f0a941; --warn-soft: #3a2a12;
+  --shadow: none; color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -117,6 +124,7 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; margin: 2px 0 0
   border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 99px;
   padding: 7px 12px; font: inherit; font-size: 14px; cursor: pointer;
 }
+.chip.on { border-color: var(--accent); background: var(--soft); color: var(--accent); font-weight: 700; }
 .chip.fav { display: inline-flex; padding: 0; overflow: hidden; }
 .chip-main, .chip-star { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; min-height: 36px; }
 .chip-main { padding: 7px 4px 7px 12px; }

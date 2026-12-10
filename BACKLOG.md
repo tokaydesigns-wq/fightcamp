@@ -19,15 +19,9 @@ with its own version bump. Each new saved field needs a default in `loadState()`
 and restore, and must work at 375px in light and dark mode. All of it stays on the phone, so
 `privacy.html` doesn't change.
 
-- [ ] `[feature]` **Light/dark switch.** A choice of Auto (follow the phone), Light or Dark, on the About
-  screen. Today dark mode comes only from `@media (prefers-color-scheme: dark)` in styles.css, so add a
-  `data-theme` on `<html>` that forces one or the other. Also check the `theme-color` meta tag, the 3D
-  glove colour (moves3d.js reads `prefers-color-scheme`), banners, charts and the Video check screen.
-  Saved, and applied before the first screen draws so there's no flash.
-
 ## In review
 
-- [x] `[feature]` One-tap usual sessions, water tracker and favourite meals: built by the nightly helper as PRs #48, #49 and #50, combined into one version 44
+- [x] `[feature]` Light/dark switch (Auto, Light, Dark) on About, version 45: "Light/dark switch: choose Auto, Light or Dark on About"
 
 ## Needs the owner
 
@@ -47,6 +41,7 @@ and restore, and must work at 375px in light and dark mode. All of it stays on t
 
 ## Done
 
+- [x] One-tap usual sessions, water tracker and favourite meals (PRs #48, #49, #50, #51, v44)
 - [x] Weekly goal, sparring notes, fight record, conditioning timers, personal bests and milestone badges (PR #45, v42)
 - [x] Tester page and feedback form (PR #44), iPhone install tip (PR #43, v41), Video check arm-swing notes on kicks and knees (PR #42, v40), renamed to Ringcraft (PR #41, v39)
 - [x] Clinch knee and a new Elbows technique, both in 3D (PR #26)
